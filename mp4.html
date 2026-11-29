@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UAAA AI Studio - MP4 Converter V1.0</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#101827;
+ color:#fff;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#17243a;
+ padding:18px;
+ text-align:center;
+ border-bottom:1px solid #34445c;
+}
+header h1{margin:0;font-size:23px}
+header p{color:#aebbd0;margin:8px 0 0;font-size:13px}
+.container{
+ max-width:850px;
+ margin:25px auto;
+ padding:15px;
+}
+.card{
+ background:#1b2940;
+ border:1px solid #354862;
+ border-radius:14px;
+ padding:20px;
+ margin-bottom:18px;
+}
+h2{font-size:18px;margin-top:0}
+label{
+ display:block;
+ margin:14px 0 7px;
+ color:#cbd5e1;
+ font-size:14px;
+}
+input,select{
+ width:100%;
+ padding:13px;
+ border-radius:8px;
+ border:1px solid #52647d;
+ background:#101827;
+ color:white;
+}
+button{
+ width:100%;
+ padding:14px;
+ margin-top:15px;
+ border:0;
+ border-radius:9px;
+ background:#2878e5;
+ color:white;
+ font-weight:bold;
+ font-size:15px;
+ cursor:pointer;
+}
+button:disabled{
+ opacity:.45;
+ cursor:not-allowed;
+}
+.secondary{background:#34445c}
+.success{background:#15945c}
+.warning{
+ background:#45371c;
+ border:1px solid #80672d;
+ color:#ffdf91;
+ padding:13px;
+ border-radius:9px;
+ line-height:1.5;
+ font-size:13px;
+}
+.status{
+ background:#101827;
+ padding:14px;
+ border-radius:9px;
+ margin-top:14px;
+ color:#cbd5e1;
+ font-size:14px;
+ line-height:1.6;
+ overflow-wrap:anywhere;
+}
+.progress{
+ height:12px;
+ background:#34445c;
+ border-radius:20px;
+ overflow:hidden;
+ margin-top:12px;
+}
+.bar{
+ width:0%;
+ height:100%;
+ background:#21c77a;
+ transition:width .2s;
+}
+#videoPreview{
+ width:100%;
+ max-height:350px;
+ background:#000;
+ border-radius:10px;
+ margin-top:12px;
+ display:none;
+}
+.small{font-size:12px;color:#aebbd0;line-height:1.5}
+a{color:#65b4ff}
+footer{text-align:center;color:#8493aa;font-size:12px;padding:20px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>UAAA AI Studio</h1>
+<p>MP4 Converter V1.0 | Free Browser Conversion</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>🎬 Convert WebM to MP4</h2>
+
+<p class="small">
+अपने UAAA AI Studio से डाउनलोड किए हुए WebM वीडियो को MP4 में बदलें।
+</p>
+
+<label>Select Video File</label>
+<input type="file" id="videoFile" accept=".webm,video/webm,video/*">
+
+<video id="videoPreview" controls playsinline></video>
+
+<label>Output Resolution</label>
+<select id="resolution">
+<option value="original">Original Resolution</option>
+<option value="720">720p HD</option>
+<option value="1080">1080p Full HD</option>
+</select>
+
+<label>Video Quality</label>
+<select id="quality">
+<option value="23">High Quality</option>
+<option value="26">Balanced Quality</option>
+<option value="30">Smaller File Size</option>
+</select>
+
+<button id="convertBtn" disabled>Convert to MP4</button>
+
+<div class="progress">
+<div class="bar" id="progressBar"></div>
+</div>
+
+<div class="status" id="status">
+पहले अपनी WebM वीडियो फाइल चुनें।
+</div>
+
+<button id="downloadBtn" class="success" style="display:none">
+Download MP4 Video
+</button>
+
+<button id="resetBtn" class="secondary">
+Reset
+</button>
+</div>
+
+<div class="card">
+<h2>ℹ️ Important Information</h2>
+<div class="warning">
+• यह कन्वर्जन आपके अपने मोबाइल या कंप्यूटर में होगा।<br>
+• कोई प्रति वीडियो चार्ज नहीं है।<br>
+• इंटरनेट से पहली बार FFmpeg इंजन लोड होगा।<br>
+• बड़ी वीडियो फाइलों को कन्वर्ट करने में समय और मेमोरी लग सकती है।<br>
+• कन्वर्जन के दौरान इस पेज को बंद न करें।
+</div>
+</div>
+
+</div>
+
+<footer>
+UAAA AI Studio | MP4 Converter V1.0
+</footer>
+
+<script type="module">
+
+import { FFmpeg } from
+"https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js";
+
+import {
+fetchFile,
+toBlobURL
+} from
+"https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js";
+
+const $ = id => document.getElementById(id);
+
+let ffmpeg = null;
+let selectedFile = null;
+let outputBlob = null;
+let previewURL = null;
+let isConverting = false;
+let isLoaded = false;
+
+const videoFile = $("videoFile");
+const convertBtn = $("convertBtn");
+const downloadBtn = $("downloadBtn");
+const statusBox = $("status");
+const progressBar = $("progressBar");
+const preview = $("videoPreview");
+
+function setStatus(message){
+ statusBox.textContent = message;
+}
+
+function setProgress(value){
+ const percent = Math.max(0,Math.min(100,value));
+ progressBar.style.width = percent + "%";
+}
+
+function safeName(name){
+ return name.replace(/[^a-zA-Z0-9._-]/g,"_");
+}
+
+async function loadEngine(){
+
+ if(isLoaded) return;
+
+ setStatus("FFmpeg इंजन लोड हो रहा है... कृपया प्रतीक्षा करें।");
+
+ try{
+
+  ffmpeg = new FFmpeg();
+
+  ffmpeg.on("log",({message})=>{
+   if(message && message.toLowerCase().includes("error")){
+    console.log("FFmpeg:",message);
+   }
+  });
+
+  ffmpeg.on("progress",({progress})=>{
+   if(isConverting){
+    setProgress(Math.round(progress*100));
+   }
+  });
+
+  const baseURL =
+  "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+
+  const coreURL = await toBlobURL(
+   baseURL + "/ffmpeg-core.js",
+   "text/javascript"
+  );
+
+  const wasmURL = await toBlobURL(
+   baseURL + "/ffmpeg-core.wasm",
+   "application/wasm"
+  );
+
+  await ffmpeg.load({
+   coreURL,
+   wasmURL
+  });
+
+  isLoaded = true;
+
+ }catch(error){
+
+  console.error(error);
+
+  throw new Error(
+   "FFmpeg इंजन लोड नहीं हुआ। इंटरनेट कनेक्शन जाँचें और दोबारा प्रयास करें।"
+  );
+
+ }
+}
+
+videoFile.addEventListener("change",()=>{
+
+ const file = videoFile.files[0];
+
+ selectedFile = file || null;
+ outputBlob = null;
+
+ downloadBtn.style.display = "none";
+ setProgress(0);
+
+ if(previewURL){
+  URL.revokeObjectURL(previewURL);
+  previewURL = null;
+ }
+
+ if(!selectedFile){
+  convertBtn.disabled = true;
+  preview.style.display = "none";
+  setStatus("कोई वीडियो फाइल चयनित नहीं है।");
+  return;
+ }
+
+ previewURL = URL.createObjectURL(selectedFile);
+
+ preview.src = previewURL;
+ preview.style.display = "block";
+
+ convertBtn.disabled = false;
+
+ const sizeMB = (selectedFile.size/1024/1024).toFixed(2);
+
+ setStatus(
+  "वीडियो चयनित: " + selectedFile.name +
+  "\nफाइल साइज: " + sizeMB + " MB" +
+  "\nअब Convert to MP4 दबाएँ।"
+ );
+
+});
+
+convertBtn.addEventListener("click",async()=>{
+
+ if(!selectedFile || isConverting) return;
+
+ isConverting = true;
+ convertBtn.disabled = true;
+ videoFile.disabled = true;
+ downloadBtn.style.display = "none";
+
+ setProgress(0);
+
+ let inputName = "uaaa_input.webm";
+ let outputName = "uaaa_output.mp4";
+
+ try{
+
+  setStatus("कन्वर्जन इंजन तैयार किया जा रहा है...");
+
+  await loadEngine();
+
+  setStatus("वीडियो फाइल पढ़ी जा रही है...");
+
+  const inputData = await fetchFile(selectedFile);
+
+  await ffmpeg.writeFile(inputName,inputData);
+
+  const args = [
+   "-i",inputName
+  ];
+
+  const resolution = $("resolution").value;
+
+  if(resolution !== "original"){
+   args.push(
+    "-vf",
+    "scale=-2:" + resolution
+   );
+  }
+
+  const crf = $("quality").value;
+
+  args.push(
+   "-c:v","libx264",
+   "-preset","ultrafast",
+   "-crf",crf,
+   "-pix_fmt","yuv420p",
+   "-c:a","aac",
+   "-b:a","192k",
+   "-movflags","+faststart",
+   "-y",
+   outputName
+  );
+
+  setStatus(
+   "MP4 कन्वर्जन शुरू हो गया है।\n" +
+   "कृपया पेज खुला रखें।"
+  );
+
+  setProgress(1);
+
+  const exitCode = await ffmpeg.exec(args);
+
+  if(exitCode !== 0){
+   throw new Error(
+    "FFmpeg कन्वर्जन पूरा नहीं कर पाया। Exit Code: " + exitCode
+   );
+  }
+
+  setStatus("MP4 फाइल तैयार हो रही है...");
+
+  const outputData = await ffmpeg.readFile(outputName);
+
+  outputBlob = new Blob(
+   [outputData.buffer],
+   {type:"video/mp4"}
+  );
+
+  if(outputBlob.size === 0){
+   throw new Error("MP4 फाइल खाली बनी है।");
+  }
+
+  setProgress(100);
+
+  const outputMB =
+   (outputBlob.size/1024/1024).toFixed(2);
+
+  setStatus(
+   "✅ MP4 कन्वर्जन सफल!\n" +
+   "Output Size: " + outputMB + " MB\n" +
+   "अब Download MP4 Video दबाएँ।"
+  );
+
+  downloadBtn.style.display = "block";
+
+ }catch(error){
+
+  console.error(error);
+
+  setStatus(
+   "❌ कन्वर्जन में समस्या आई:\n" +
+   (error.message || error)
+  );
+
+  setProgress(0);
+
+ }finally{
+
+  isConverting = false;
+  convertBtn.disabled = !selectedFile;
+  videoFile.disabled = false;
+
+ }
+
+});
+
+downloadBtn.addEventListener("click",()=>{
+
+ if(!outputBlob) return;
+
+ const url = URL.createObjectURL(outputBlob);
+
+ const a = document.createElement("a");
+
+ a.href = url;
+ a.download =
+ safeName(selectedFile.name.replace(/\.[^.]+$/,"")) +
+ "_UAAA.mp4";
+
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+
+ setTimeout(()=>{
+  URL.revokeObjectURL(url);
+ },30000);
+
+});
+
+$("resetBtn").addEventListener("click",()=>{
+
+ if(isConverting) return;
+
+ videoFile.value = "";
+ selectedFile = null;
+ outputBlob = null;
+
+ if(previewURL){
+  URL.revokeObjectURL(previewURL);
+  previewURL = null;
+ }
+
+ preview.pause();
+ preview.removeAttribute("src");
+ preview.load();
+ preview.style.display = "none";
+
+ downloadBtn.style.display = "none";
+ convertBtn.disabled = true;
+
+ setProgress(0);
+
+ setStatus("पहले अपनी WebM वीडियो फाइल चुनें।");
+
+});
+
+</script>
+
+</body>
+</html>
