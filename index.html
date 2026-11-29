@@ -1,142 +1,171 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UAAA AI Studio - Dashboard</title>
+<title>UAAA AI Studio - Main Control Center</title>
 
 <style>
 *{box-sizing:border-box}
 body{
  margin:0;
+ background:#0b1220;
+ color:#fff;
  font-family:Arial,sans-serif;
- background:#f3f5fa;
- color:#172033;
 }
 header{
- background:#101b35;
- color:white;
+ background:#14213b;
  padding:17px 22px;
  display:flex;
  justify-content:space-between;
  align-items:center;
  flex-wrap:wrap;
+ gap:10px;
+ border-bottom:1px solid #293b59;
 }
-header h2{margin:0}
-header span{font-size:13px;color:#cbd5ef}
-.layout{display:flex;min-height:calc(100vh - 65px)}
-.sidebar{
- width:245px;
- background:#172443;
- color:white;
- padding:20px 12px;
- flex-shrink:0;
-}
-.sidebar h3{
- font-size:12px;
- color:#93a5ce;
- padding:12px;
- margin:10px 0 5px;
-}
-.sidebar a{
- display:block;
- color:#e5eafa;
- text-decoration:none;
- padding:12px;
- border-radius:8px;
- margin:3px 0;
- font-size:14px;
-}
-.sidebar a:hover,.sidebar a.active{
- background:#3659d9;
- color:white;
-}
-main{flex:1;padding:25px;min-width:0}
-.welcome{
- background:linear-gradient(120deg,#253e86,#5274e5);
- color:white;
+header h2{margin:0;color:#55c5ff}
+.version{font-size:12px;color:#a9bdd4}
+.container{max-width:1200px;margin:auto;padding:20px}
+.hero{
+ background:linear-gradient(120deg,#183d79,#2769bb,#443b9b);
  padding:28px;
- border-radius:15px;
- margin-bottom:22px;
+ border-radius:16px;
+ margin-bottom:20px;
 }
-.welcome h1{margin:0 0 10px;font-size:27px}
-.welcome p{line-height:1.6;margin-bottom:20px}
+.hero h1{font-size:28px;margin:0 0 12px}
+.hero p{line-height:1.7;color:#e1edff}
 button,.btn{
+ display:inline-block;
+ padding:12px 17px;
  border:0;
  border-radius:8px;
- padding:12px 17px;
- font-size:14px;
  font-weight:bold;
  cursor:pointer;
  text-decoration:none;
- display:inline-block;
+ margin:4px 4px 4px 0;
+ font-size:14px;
 }
-.primary{background:white;color:#2947a5}
-.blue{background:#3659d9;color:white}
+.primary{background:#fff;color:#17458a}
+.blue{background:#1689e8;color:#fff}
+.green{background:#16a36a;color:#fff}
+.dark{background:#344760;color:#fff}
+.section-title{
+ margin:28px 0 15px;
+ font-size:21px;
+}
 .stats{
  display:grid;
  grid-template-columns:repeat(4,1fr);
- gap:15px;
- margin-bottom:25px;
+ gap:13px;
 }
 .stat,.card{
- background:white;
- padding:20px;
+ background:#17253b;
+ border:1px solid #293e5c;
  border-radius:12px;
- box-shadow:0 3px 15px #00000009;
+ padding:18px;
 }
-.stat h3{font-size:14px;color:#65718a;margin:0 0 12px}
-.stat strong{font-size:28px;color:#263f91}
-.section-title{margin:28px 0 15px}
-.categories{
+.stat span{font-size:13px;color:#a9bdd4}
+.stat strong{
+ display:block;
+ font-size:28px;
+ margin-top:10px;
+ color:#55c5ff;
+}
+.workflow{
  display:grid;
  grid-template-columns:repeat(3,1fr);
- gap:15px;
+ gap:14px;
 }
-.category{
- background:white;
- padding:19px;
+.step{
+ background:#17253b;
+ border:1px solid #293e5c;
  border-radius:12px;
+ padding:18px;
+}
+.step-number{
+ display:inline-flex;
+ width:32px;
+ height:32px;
+ background:#1765b5;
+ border-radius:50%;
+ justify-content:center;
+ align-items:center;
+ font-weight:bold;
+}
+.step h3{font-size:16px;margin:14px 0 8px}
+.step p{
+ font-size:13px;
+ color:#b5c5da;
+ line-height:1.6;
+ min-height:40px;
+}
+.step a{
+ display:inline-block;
+ background:#1765b5;
+ color:#fff;
+ padding:10px 13px;
+ border-radius:7px;
  text-decoration:none;
- color:#172033;
- box-shadow:0 3px 15px #00000009;
+ font-size:13px;
+ font-weight:bold;
 }
-.category:hover{transform:translateY(-2px)}
-.category .icon{font-size:27px}
-.category h3{font-size:16px;margin:12px 0 7px}
-.category p{font-size:13px;color:#65718a;line-height:1.5}
+.badge{
+ display:inline-block;
+ padding:5px 9px;
+ background:#263e5e;
+ color:#8bd6ff;
+ border-radius:20px;
+ font-size:11px;
+}
 .project{
- background:white;
- padding:15px;
- border-radius:10px;
- margin-bottom:10px;
- border:1px solid #e8ebf3;
+ background:#111e31;
+ padding:14px;
+ border-radius:9px;
+ margin:10px 0;
+ border:1px solid #293e5c;
 }
-.project h3{margin:0 0 8px;font-size:16px}
-.project p{font-size:13px;color:#65718a;margin:5px 0}
-.project a{color:#3659d9;text-decoration:none;font-weight:bold;font-size:13px}
+.project h3{margin:0 0 7px}
+.project p{font-size:13px;color:#a9bdd4}
+.project a{color:#55c5ff;text-decoration:none}
+.notice{
+ background:#332b19;
+ border:1px solid #705626;
+ border-radius:10px;
+ padding:16px;
+ color:#f6d99b;
+ line-height:1.7;
+ font-size:13px;
+}
+.tools{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:12px;
+}
+.tool{
+ background:#17253b;
+ border:1px solid #293e5c;
+ border-radius:10px;
+ padding:16px;
+}
+.tool h3{margin:0 0 8px;font-size:15px}
+.tool p{font-size:12px;color:#a9bdd4;line-height:1.5}
+.tool a{color:#55c5ff;text-decoration:none;font-weight:bold}
 .footer{
  text-align:center;
+ color:#8395ad;
  padding:25px;
- color:#8490a6;
  font-size:12px;
 }
-@media(max-width:900px){
+@media(max-width:800px){
+ .workflow,.tools{grid-template-columns:repeat(2,1fr)}
  .stats{grid-template-columns:repeat(2,1fr)}
- .categories{grid-template-columns:repeat(2,1fr)}
 }
-@media(max-width:600px){
- .layout{display:block}
- .sidebar{width:100%;padding:10px}
- .sidebar h3{padding:7px;margin:5px}
- .sidebar a{display:inline-block;padding:9px;font-size:12px}
- main{padding:15px}
- .welcome{padding:20px}
- .welcome h1{font-size:22px}
- .categories{grid-template-columns:1fr}
- .stats{gap:10px}
- .stat{padding:14px}
- .stat strong{font-size:24px}
+@media(max-width:520px){
+ .container{padding:12px}
+ .hero{padding:20px}
+ .hero h1{font-size:23px}
+ .workflow,.tools{grid-template-columns:1fr}
+ .stat{padding:13px}
 }
 </style>
 </head>
@@ -144,209 +173,250 @@ button,.btn{
 <body>
 
 <header>
- <h2>🚀 UAAA AI Studio</h2>
- <span>AI VIDEO CREATION PLATFORM | Version 3.0</span>
+ <div>
+  <h2>🚀 UAAA AI Studio</h2>
+  <span class="version">UNIVERSAL AI VIDEO CREATION PLATFORM</span>
+ </div>
+ <span class="badge">MAIN CONTROL CENTER V4.0</span>
 </header>
 
-<div class="layout">
+<div class="container">
 
-<aside class="sidebar">
-
- <h3>WORKSPACE</h3>
- <a href="index.html" class="active">⌂ Dashboard</a>
- <a href="create.html">＋ Create New Video</a>
-
- <h3>VIDEO CREATORS</h3>
- <a href="create.html">📰 AI News Creator</a>
- <a href="create.html">💼 Job Alert Creator</a>
- <a href="create.html">📚 Educational Videos</a>
- <a href="create.html">🔥 Motivational Videos</a>
- <a href="create.html">📖 Stories & Documentary</a>
- <a href="create.html">📱 YouTube Shorts</a>
-
- <h3>MY CONTENT</h3>
- <a href="projects.html">📁 My Projects</a>
- <a href="#" onclick="comingSoon(event,'Media Library')">🖼️ Media Library</a>
- <a href="#" onclick="comingSoon(event,'Video Templates')">🎨 Video Templates</a>
-
- <h3>TOOLS</h3>
- <a href="#" onclick="comingSoon(event,'Voice Studio')">🎙️ Voice Studio</a>
- <a href="#" onclick="comingSoon(event,'Thumbnail Studio')">🖌️ Thumbnail Studio</a>
- <a href="#" onclick="comingSoon(event,'YouTube Integration')">▶️ YouTube Integration</a>
- <a href="#" onclick="comingSoon(event,'Settings')">⚙️ Settings</a>
-
-</aside>
-
-<main>
-
-<section class="welcome">
- <h1>Welcome to UAAA AI Studio!</h1>
+<section class="hero">
+ <h1>अपना अगला वीडियो बनाना शुरू करें</h1>
  <p>
- Create AI-powered videos for YouTube, Shorts and social media.
- Your all-in-one video creation workspace starts here.
+ UAAA AI Studio में अपने विचार को YouTube Video,
+ Shorts, News, Educational Video, Documentary या
+ Entertainment Content में बदलने की शुरुआत करें।
  </p>
- <a href="create.html" class="btn primary">＋ Create New Video</a>
- <a href="projects.html" class="btn primary">📁 My Projects</a>
+ <a href="create.html" class="btn primary">
+ ＋ Create New Project
+ </a>
+ <a href="projects.html" class="btn dark">
+ 📁 My Projects
+ </a>
 </section>
 
-<h2 class="section-title">📊 Your Dashboard</h2>
+<h2 class="section-title">📊 Workspace Overview</h2>
 
 <section class="stats">
-
  <div class="stat">
-  <h3>Total Projects</h3>
+  <span>Total Projects</span>
   <strong id="totalProjects">0</strong>
  </div>
-
  <div class="stat">
-  <h3>Draft Projects</h3>
+  <span>Draft Projects</span>
   <strong id="draftProjects">0</strong>
  </div>
-
  <div class="stat">
-  <h3>Published Videos</h3>
-  <strong id="publishedProjects">0</strong>
+  <span>Completed Projects</span>
+  <strong id="completedProjects">0</strong>
+ </div>
+ <div class="stat">
+  <span>Video Categories</span>
+  <strong>10+</strong>
+ </div>
+</section>
+
+<h2 class="section-title">🎬 Complete Video Creation Workflow</h2>
+
+<section class="workflow">
+
+ <div class="step">
+  <span class="step-number">1</span>
+  <h3>📝 Create Project & Script</h3>
+  <p>वीडियो का विषय, भाषा, कैटेगरी और सीन तैयार करें।</p>
+  <a href="script.html">Open Script Studio →</a>
  </div>
 
- <div class="stat">
-  <h3>Video Categories</h3>
-  <strong>10</strong>
+ <div class="step">
+  <span class="step-number">2</span>
+  <h3>🎙️ Voice Creation</h3>
+  <p>हर सीन के लिए Voice Settings और Audio तैयार करें।</p>
+  <a href="voice.html">Open Voice Studio →</a>
+ </div>
+
+ <div class="step">
+  <span class="step-number">3</span>
+  <h3>🖼️ Visual & Media</h3>
+  <p>वीडियो, फोटो और अन्य Media को सीन के अनुसार जोड़ें।</p>
+  <a href="media.html">Open Media Studio →</a>
+ </div>
+
+ <div class="step">
+  <span class="step-number">4</span>
+  <h3>🎞️ Video Editing</h3>
+  <p>सीन, Voice, Music, Subtitles और Transitions व्यवस्थित करें।</p>
+  <a href="editor-v4.html">Open Video Editor →</a>
+ </div>
+
+ <div class="step">
+  <span class="step-number">5</span>
+  <h3>▶️ Final Video Preview</h3>
+  <p>पूरे वीडियो का Preview देखें और Export की तैयारी करें।</p>
+  <a href="export.html">Open Export Studio →</a>
+ </div>
+
+ <div class="step">
+  <span class="step-number">6</span>
+  <h3>📁 Project Management</h3>
+  <p>अपने सभी Projects और उनकी जानकारी व्यवस्थित रखें।</p>
+  <a href="projects.html">Manage Projects →</a>
  </div>
 
 </section>
 
-<h2 class="section-title">🎬 Choose Your Video Creator</h2>
+<h2 class="section-title">🎯 Video Creation Categories</h2>
 
-<section class="categories">
+<section class="tools">
 
- <a class="category" href="create.html">
-  <div class="icon">📰</div>
-  <h3>AI News Creator</h3>
-  <p>Create news video projects.</p>
- </a>
+ <div class="tool">
+  <h3>📰 News & Current Affairs</h3>
+  <p>News और दैनिक घटनाओं पर वीडियो।</p>
+  <a href="create.html">Create Project →</a>
+ </div>
 
- <a class="category" href="create.html">
-  <div class="icon">💼</div>
-  <h3>Job Alert Creator</h3>
-  <p>Create job alert video projects.</p>
- </a>
+ <div class="tool">
+  <h3>💼 Government Job Alerts</h3>
+  <p>सरकारी नौकरी और भर्ती संबंधी वीडियो।</p>
+  <a href="create.html">Create Project →</a>
+ </div>
 
- <a class="category" href="create.html">
-  <div class="icon">📚</div>
-  <h3>Educational Videos</h3>
-  <p>Create educational video projects.</p>
- </a>
+ <div class="tool">
+  <h3>📚 Educational Videos</h3>
+  <p>शिक्षा और जानकारी पर आधारित वीडियो।</p>
+  <a href="create.html">Create Project →</a>
+ </div>
 
- <a class="category" href="create.html">
-  <div class="icon">🔥</div>
-  <h3>Motivational Videos</h3>
-  <p>Create motivational video projects.</p>
- </a>
+ <div class="tool">
+  <h3>🔥 Motivational Videos</h3>
+  <p>प्रेरणादायक कहानियाँ और भाषण।</p>
+  <a href="create.html">Create Project →</a>
+ </div>
 
- <a class="category" href="create.html">
-  <div class="icon">📖</div>
-  <h3>Stories & Documentary</h3>
-  <p>Create stories and documentary projects.</p>
- </a>
+ <div class="tool">
+  <h3>📖 Stories & Documentary</h3>
+  <p>कहानियाँ, इतिहास और डॉक्यूमेंट्री।</p>
+  <a href="create.html">Create Project →</a>
+ </div>
 
- <a class="category" href="create.html">
-  <div class="icon">📱</div>
-  <h3>YouTube Shorts</h3>
-  <p>Create vertical video projects.</p>
- </a>
+ <div class="tool">
+  <h3>📱 YouTube Shorts</h3>
+  <p>Vertical Short Videos और Reels।</p>
+  <a href="create.html">Create Project →</a>
+ </div>
 
- <a class="category" href="create.html">
-  <div class="icon">🎨</div>
-  <h3>Cartoon Videos</h3>
-  <p>Create cartoon video projects.</p>
- </a>
+ <div class="tool">
+  <h3>🎨 Cartoon & Animation</h3>
+  <p>Cartoon और Character आधारित वीडियो।</p>
+  <a href="create.html">Create Project →</a>
+ </div>
 
- <a class="category" href="create.html">
-  <div class="icon">💡</div>
-  <h3>Facts & Information</h3>
-  <p>Create facts and information projects.</p>
- </a>
+ <div class="tool">
+  <h3>💡 Facts & Information</h3>
+  <p>रोचक तथ्य और ज्ञानवर्धक वीडियो।</p>
+  <a href="create.html">Create Project →</a>
+ </div>
 
- <a class="category" href="create.html">
-  <div class="icon">📢</div>
-  <h3>Product Promotion</h3>
-  <p>Create promotional video projects.</p>
- </a>
-
- <a class="category" href="create.html">
-  <div class="icon">👨‍👩‍👧‍👦</div>
-  <h3>Family & Entertainment</h3>
-  <p>Create entertainment video projects.</p>
- </a>
+ <div class="tool">
+  <h3>📢 Product Promotion</h3>
+  <p>Products और Business Promotion वीडियो।</p>
+  <a href="create.html">Create Project →</a>
+ </div>
 
 </section>
 
-<h2 class="section-title">📁 Recent Projects</h2>
+<h2 class="section-title">📂 Recent Projects</h2>
 
-<div id="recentProjects"></div>
+<section class="card">
+ <div id="recentProjects">
+  Loading Projects...
+ </div>
+ <a href="projects.html" class="btn blue">
+ View All Projects →
+ </a>
+</section>
 
-<p style="margin-top:18px">
- <a href="projects.html" class="btn blue">View All Projects →</a>
-</p>
+<h2 class="section-title">⚙️ Platform Development Status</h2>
 
-</main>
+<section class="notice">
+ <b>वर्तमान स्थिति:</b><br>
+ Script Studio, Voice Studio, Media Studio,
+ Video Editor और WebM Export के शुरुआती Modules तैयार हैं।<br><br>
+
+ <b>अगला मुख्य विकास:</b><br>
+ AI Research, Automatic Script Generation,
+ Natural AI Voice, Automatic Visual Creation
+ और One-Click Video Generation को एक ही Workflow में जोड़ना।<br><br>
+
+ <b>महत्वपूर्ण:</b> ये Advanced AI सुविधाएँ अभी पूरी तरह सक्रिय नहीं हैं।
+ इनके लिए आवश्यक AI Services और Integrations आगे विकसित किए जाएँगे।
+ कोई Paid API आपकी अनुमति के बिना नहीं जोड़ी जाएगी।
+</section>
+
 </div>
 
 <div class="footer">
- UAAA AI Studio © 2026 | Your AI Video Creation Workspace
+ UAAA AI Studio © 2026 |
+ Universal AI Video Creation Platform
 </div>
 
 <script>
 
+function getProjects(){
+ try{
+  const data=JSON.parse(localStorage.getItem("uaaaProjects")||"[]");
+  return Array.isArray(data)?data:[];
+ }catch(error){
+  return [];
+ }
+}
+
 function updateDashboard(){
 
- const projects=JSON.parse(localStorage.getItem("uaaaProjects")||"[]");
+ const projects=getProjects();
 
  document.getElementById("totalProjects").textContent=projects.length;
 
  document.getElementById("draftProjects").textContent=
- projects.filter(p=>p.status==="Draft").length;
+ projects.filter(p=>(p.status||"Draft")==="Draft").length;
 
- document.getElementById("publishedProjects").textContent=
- projects.filter(p=>p.status==="Published").length;
+ document.getElementById("completedProjects").textContent=
+ projects.filter(p=>["Completed","Published","Ready for Final Review"].includes(p.status)).length;
 
  const recent=document.getElementById("recentProjects");
 
  if(projects.length===0){
-  recent.innerHTML='<div class="card">No projects yet. Click Create New Video to get started.</div>';
+  recent.innerHTML=
+  '<p style="color:#a9bdd4">अभी कोई Project नहीं है। अपना पहला Project शुरू करें।</p>';
   return;
  }
 
  recent.innerHTML="";
 
- projects.slice(-5).reverse().forEach(p=>{
+ projects.slice(-5).reverse().forEach(project=>{
 
   const box=document.createElement("div");
   box.className="project";
 
   const title=document.createElement("h3");
-  title.textContent=p.title||"Untitled Project";
+  title.textContent=project.title||"Untitled Project";
 
-  const details=document.createElement("p");
-  details.textContent=(p.category||"-")+" | "+(p.language||"-")+" | "+(p.duration||"-");
-
-  const status=document.createElement("p");
-  status.textContent="Status: "+(p.status||"Draft");
+  const info=document.createElement("p");
+  info.textContent=
+  (project.category||"General")+" | "+
+  (project.language||"Hindi")+" | "+
+  "Status: "+(project.status||"Draft");
 
   const link=document.createElement("a");
   link.href="projects.html";
-  link.textContent="Open My Projects →";
+  link.textContent="Open Project →";
 
-  box.append(title,details,status,link);
+  box.append(title,info,link);
   recent.appendChild(box);
 
  });
 
-}
-
-function comingSoon(event,name){
- event.preventDefault();
- alert(name+" module is coming soon. We will build it in the next stages.");
 }
 
 updateDashboard();
