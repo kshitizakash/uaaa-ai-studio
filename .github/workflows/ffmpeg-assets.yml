@@ -1,0 +1,77 @@
+name: Setup FFmpeg Assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/ffmpeg-assets.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  setup-ffmpeg:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Prepare Directories
+        run: |
+          mkdir -p /tmp/ffmpeg-packages
+          mkdir -p /tmp/ffmpeg-main
+          mkdir -p /tmp/ffmpeg-core
+          mkdir -p ffmpeg-assets/esm
+          mkdir -p ffmpeg-assets/core
+
+      - name: Download FFmpeg Packages
+        run: |
+          cd /tmp/ffmpeg-packages
+          npm pack @ffmpeg/ffmpeg@0.12.10
+          npm pack @ffmpeg/core@0.12.10
+
+      - name: Extract FFmpeg Packages
+        run: |
+          tar -xzf /tmp/ffmpeg-packages/ffmpeg-ffmpeg-0.12.10.tgz \
+            -C /tmp/ffmpeg-main
+
+          tar -xzf /tmp/ffmpeg-packages/ffmpeg-core-0.12.10.tgz \
+            -C /tmp/ffmpeg-core
+
+      - name: Copy FFmpeg JavaScript Files
+        run: |
+          cp -r /tmp/ffmpeg-main/package/dist/esm/. ffmpeg-assets/esm/
+
+      - name: Copy FFmpeg Core Files
+        run: |
+          cp -r /tmp/ffmpeg-core/package/dist/umd/. ffmpeg-assets/core/
+
+      - name: Copy License Files
+        run: |
+          cp /tmp/ffmpeg-main/package/LICENSE ffmpeg-assets/ 2>/dev/null || true
+          cp /tmp/ffmpeg-core/package/LICENSE ffmpeg-assets/ 2>/dev/null || true
+
+      - name: Verify FFmpeg Files
+        run: |
+          echo "Checking FFmpeg files..."
+          ls -lh ffmpeg-assets/esm/
+          ls -lh ffmpeg-assets/core/
+
+          test -f ffmpeg-assets/esm/index.js
+          test -f ffmpeg-assets/esm/worker.js
+          test -f ffmpeg-assets/core/ffmpeg-core.js
+          test -f ffmpeg-assets/core/ffmpeg-core.wasm
+
+          echo "FFmpeg assets verified successfully."
+
+      - name: Commit FFmpeg Assets
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Add self-hosted FFmpeg assets"
+          file_pattern: "ffmpeg-assets/**"
