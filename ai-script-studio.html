@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UAAA AI Script Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
+header{background:#17243a;padding:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h2{margin:0;color:#55c5ff}
+.container{max-width:1000px;margin:auto;padding:16px}
+.card{background:#19263b;border:1px solid #30435e;border-radius:12px;padding:18px;margin-bottom:16px}
+h3{color:#61c8ff;margin-top:0}
+label{display:block;margin:12px 0 6px;color:#cbd8e8;font-size:14px}
+input,select,textarea{width:100%;padding:12px;border-radius:7px;border:1px solid #405574;background:#0e1929;color:white;font-size:15px}
+textarea{min-height:90px;resize:vertical}
+button{border:0;padding:12px 16px;border-radius:7px;cursor:pointer;font-weight:bold;margin:4px 3px 4px 0}
+.primary{background:#1689e8;color:white}
+.success{background:#16a36a;color:white}
+.secondary{background:#405574;color:white}
+.danger{background:#d94b55;color:white}
+.small{font-size:12px;color:#a9bdd4;line-height:1.6}
+#status{padding:10px;background:#111e30;border-radius:7px;color:#6ee7a8;white-space:pre-wrap}
+.scene{background:#111e30;border:1px solid #405574;border-radius:10px;padding:14px;margin:14px 0}
+.scene strong{color:#62caff}
+.actions{display:flex;flex-wrap:wrap;gap:5px}
+@media(max-width:600px){.container{padding:10px}.card{padding:13px}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🎬 UAAA AI Script Studio</h2>
+<div>
+<button class="secondary" onclick="location.href='index.html'">Dashboard</button>
+<button class="secondary" onclick="location.href='projects.html'">My Projects</button>
+</div>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h3>🤖 AI Script Generator V1.0</h3>
+<p class="small">
+अपने वीडियो का विषय बताइए। UAAA AI Backend आपके लिए Scene-wise Script तैयार करेगा।
+</p>
+
+<label>Project Name</label>
+<input id="projectName" placeholder="Example: UAAA News Video">
+
+<label>Video Topic</label>
+<textarea id="topic" placeholder="आप किस विषय पर वीडियो बनाना चाहते हैं?"></textarea>
+
+<label>Video Category</label>
+<select id="category">
+<option>News</option>
+<option>Education</option>
+<option>Motivation</option>
+<option>Story</option>
+<option>Documentary</option>
+<option>Facts</option>
+<option>Job Alerts</option>
+<option>Entertainment</option>
+<option>Product Promotion</option>
+<option>YouTube Shorts</option>
+<option>Other</option>
+</select>
+
+<label>Video Language</label>
+<select id="language">
+<option>Hindi</option>
+<option>English</option>
+<option>Bhojpuri</option>
+<option>Bengali</option>
+<option>Marathi</option>
+<option>Tamil</option>
+<option>Telugu</option>
+</select>
+
+<label>Video Format</label>
+<select id="format">
+<option value="16:9">Landscape 16:9</option>
+<option value="9:16">Portrait / Shorts 9:16</option>
+<option value="1:1">Square 1:1</option>
+</select>
+
+<label>Approximate Video Duration</label>
+<select id="duration">
+<option value="30 seconds">30 Seconds</option>
+<option value="1 minute">1 Minute</option>
+<option value="2 minutes">2 Minutes</option>
+<option value="3 minutes">3 Minutes</option>
+<option value="5 minutes" selected>5 Minutes</option>
+<option value="10 minutes">10 Minutes</option>
+</select>
+
+<label>Presentation Style</label>
+<select id="tone">
+<option>Professional and engaging</option>
+<option>News presenter</option>
+<option>Educational and simple</option>
+<option>Motivational and energetic</option>
+<option>Storytelling</option>
+<option>Promotional</option>
+</select>
+
+<label>Additional Instructions (Optional)</label>
+<textarea id="instructions" placeholder="कोई विशेष जानकारी, नाम, कीमत, ऑफर या निर्देश..."></textarea>
+
+<div class="actions">
+<button class="primary" id="generateBtn" onclick="generateScript()">✨ Generate AI Script</button>
+<button class="secondary" onclick="clearForm()">Clear Form</button>
+</div>
+
+<p id="status">Backend connection ready. अपना Topic लिखकर Script Generate करें।</p>
+</div>
+
+<div class="card" id="resultCard" style="display:none">
+<h3>📝 AI Generated Script</h3>
+<p class="small">AI द्वारा बनाई गई Script को सेव करने से पहले जाँच और Edit कर सकते हैं।</p>
+
+<div id="sceneList"></div>
+
+<div class="actions">
+<button class="success" onclick="addScene()">+ Add Scene</button>
+<button class="primary" onclick="saveProject()">💾 Save to My Projects</button>
+<button class="secondary" onclick="openEditor()">Open Video Editor</button>
+</div>
+
+<p class="small" id="summary"></p>
+</div>
+
+</div>
+
+<script>
+const API_URL = "https://uaaa-ai-backend.kshitizakash.workers.dev/api/generate-script";
+const STORAGE_KEY = "uaaaProjects";
+
+let scenes = [];
+let currentProjectId = null;
+
+const $ = id => document.getElementById(id);
+
+function makeId(){
+ return "uaaa_" + Date.now() + "_" + Math.random().toString(36).slice(2,7);
+}
+
+function setStatus(message){
+ $("status").textContent = message;
+}
+
+function escapeHTML(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function getProjects(){
+ try{
+  const data = JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+  return Array.isArray(data)?data:[];
+ }catch(e){
+  return [];
+ }
+}
+
+function extractText(data){
+ if(typeof data==="string") return data;
+ if(!data) return "";
+
+ const candidates=[
+  data.script,
+  data.generatedScript,
+  data.text,
+  data.response,
+  data.result,
+  data.output
+ ];
+
+ for(const item of candidates){
+  if(typeof item==="string" && item.trim()) return item;
+  if(item && typeof item==="object"){
+   if(Array.isArray(item.scenes)) return JSON.stringify(item);
+   if(typeof item.response==="string") return item.response;
+   if(typeof item.text==="string") return item.text;
+  }
+ }
+
+ if(data.scenes) return JSON.stringify(data);
+ return "";
+}
+
+function parseScript(data){
+ let text = extractText(data);
+ if(!text) throw new Error("AI response में Script नहीं मिली।");
+
+ text = text.trim()
+  .replace(/^```json\s*/i,"")
+  .replace(/^```\s*/,"")
+  .replace(/\s*```$/,"");
+
+ const first = text.indexOf("{");
+ const last = text.lastIndexOf("}");
+
+ if(first>=0 && last>first){
+  text = text.substring(first,last+1);
+ }
+
+ let parsed;
+ try{
+  parsed = JSON.parse(text);
+ }catch(e){
+  throw new Error("AI ने Script भेजी, लेकिन उसका JSON Format सही नहीं है। दोबारा Generate करें।");
+ }
+
+ const list = Array.isArray(parsed)
+  ? parsed
+  : (parsed.scenes || parsed.script?.scenes || parsed.data?.scenes);
+
+ if(!Array.isArray(list) || !list.length){
+  throw new Error("AI response में Scenes नहीं मिले।");
+ }
+
+ return list.map((s,i)=>({
+  id:makeId(),
+  dialogue:String(s.dialogue || s.voiceover || s.narration || s.script || s.text || ""),
+  visual:String(s.visual || s.visualDescription || s.visual_description || s.description || ""),
+  subtitle:String(s.subtitle || s.subtitleText || s.subtitle_text || s.dialogue || s.text || ""),
+  duration:Math.max(1,Number(s.duration || s.durationSeconds || s.duration_seconds)||10)
+ }));
+}
+
+async function generateScript(){
+ const topic=$("topic").value.trim();
+ const name=$("projectName").value.trim();
+
+ if(!topic){
+  alert("कृपया Video Topic लिखें।");
+  $("topic").focus();
+  return;
+ }
+
+ if(!name){
+  alert("कृपया Project Name लिखें।");
+  $("projectName").focus();
+  return;
+ }
+
+ $("generateBtn").disabled=true;
+ $("generateBtn").textContent="⏳ Generating...";
+ setStatus("Cloudflare AI से Script तैयार हो रही है। कृपया प्रतीक्षा करें...");
+
+ try{
+  const response=await fetch(API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    topic:topic,
+    language:$("language").value,
+    category:$("category").value,
+    duration:$("duration").value,
+    format:$("format").value,
+    tone:$("tone").value,
+    instructions:$("instructions").value
+   })
+  });
+
+  const raw=await response.text();
+  let data;
+
+  try{
+   data=JSON.parse(raw);
+  }catch(e){
+   throw new Error("Backend ने सही JSON Response नहीं भेजा।");
+  }
+
+  if(!response.ok || data.success===false){
+   throw new Error(data.error || data.message || "AI Backend Error: "+response.status);
+  }
+
+  scenes=parseScript(data);
+  currentProjectId=null;
+
+  renderScenes();
+  $("resultCard").style.display="block";
+  setStatus("✅ AI Script तैयार है! अब Scenes जाँचें और Save करें।");
+
+  $("resultCard").scrollIntoView({behavior:"smooth"});
+
+ }catch(error){
+  console.error(error);
+  setStatus("❌ समस्या: "+error.message);
+  alert("Script Generate नहीं हुई:\n"+error.message);
+ }finally{
+  $("generateBtn").disabled=false;
+  $("generateBtn").textContent="✨ Generate AI Script";
+ }
+}
+
+function renderScenes(){
+ const box=$("sceneList");
+ box.innerHTML="";
+
+ scenes.forEach((scene,index)=>{
+  const div=document.createElement("div");
+  div.className="scene";
+
+  div.innerHTML=`
+   <strong>SCENE ${index+1}</strong>
+
+   <label>Dialogue / Voice Script</label>
+   <textarea data-index="${index}" data-field="dialogue">${escapeHTML(scene.dialogue)}</textarea>
+
+   <label>Visual Description</label>
+   <textarea data-index="${index}" data-field="visual">${escapeHTML(scene.visual)}</textarea>
+
+   <label>Subtitle</label>
+   <textarea data-index="${index}" data-field="subtitle">${escapeHTML(scene.subtitle)}</textarea>
+
+   <label>Duration (Seconds)</label>
+   <input type="number" min="1" max="600"
+    value="${scene.duration}" data-index="${index}" data-field="duration">
+
+   <button class="danger" onclick="deleteScene(${index})">Delete Scene</button>
+  `;
+
+  box.appendChild(div);
+ });
+
+ box.querySelectorAll("[data-index]").forEach(el=>{
+  el.addEventListener("input",()=>{
+   const i=Number(el.dataset.index);
+   const field=el.dataset.field;
+   scenes[i][field]=field==="duration"
+    ? Math.max(1,Number(el.value)||1)
+    : el.value;
+   updateSummary();
+  });
+ });
+
+ updateSummary();
+}
+
+function addScene(){
+ scenes.push({
+  id:makeId(),
+  dialogue:"",
+  visual:"",
+  subtitle:"",
+  duration:10
+ });
+ renderScenes();
+}
+
+function deleteScene(index){
+ if(scenes.length<=1){
+  alert("कम से कम एक Scene जरूरी है।");
+  return;
+ }
+ scenes.splice(index,1);
+ renderScenes();
+}
+
+function updateSummary(){
+ const words=scenes.reduce((n,s)=>{
+  return n+(s.dialogue.trim().match(/\S+/g)||[]).length;
+ },0);
+
+ const seconds=scenes.reduce((n,s)=>n+(Number(s.duration)||0),0);
+
+ $("summary").textContent=
+  "Total Scenes: "+scenes.length+
+  " | Total Words: "+words+
+  " | Scene Duration: "+seconds+" seconds (approx.)";
+}
+
+function saveProject(){
+ if(!scenes.length){
+  alert("पहले Script Generate करें।");
+  return;
+ }
+
+ const name=$("projectName").value.trim();
+ if(!name){
+  alert("Project Name जरूरी है।");
+  return;
+ }
+
+ const project={
+  id:currentProjectId || makeId(),
+  name:name,
+  title:name,
+  topic:$("topic").value.trim(),
+  category:$("category").value,
+  language:$("language").value,
+  format:$("format").value,
+  description:$("instructions").value,
+  dialogues:scenes.map((s,i)=>({
+   sceneIndex:i,
+   text:s.dialogue
+  })),
+  visuals:scenes.map((s,i)=>({
+   sceneIndex:i,
+   description:s.visual,
+   subtitle:s.subtitle
+  })),
+  timeline:scenes.map((s,i)=>({
+   sceneIndex:i,
+   duration:Number(s.duration)||10
+  })),
+  scenes:JSON.parse(JSON.stringify(scenes)),
+  status:"Draft",
+  updatedAt:new Date().toISOString(),
+  aiGenerated:true
+ };
+
+ try{
+  const projects=getProjects();
+  const index=projects.findIndex(p=>String(p.id)===String(project.id));
+
+  if(index>=0){
+   projects[index]={...projects[index],...project};
+  }else{
+   projects.unshift(project);
+  }
+
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(projects));
+  currentProjectId=project.id;
+
+  setStatus("✅ Project सफलतापूर्वक My Projects में Save हो गया।");
+  alert("AI Script Project Save हो गया!");
+
+ }catch(error){
+  setStatus("❌ Project Save नहीं हो पाया: "+error.message);
+ }
+}
+
+function openEditor(){
+ if(!currentProjectId){
+  alert("पहले Project Save करें।");
+  return;
+ }
+ location.href="editor-v4.html";
+}
+
+function clearForm(){
+ if(!confirm("क्या आप Form और Generated Script Clear करना चाहते हैं?")) return;
+
+ ["projectName","topic","instructions"].forEach(id=>$(id).value="");
+ scenes=[];
+ currentProjectId=null;
+ $("resultCard").style.display="none";
+ setStatus("Form Clear हो गया। नया Topic लिखें।");
+}
+</script>
+
+</body>
+</html>
