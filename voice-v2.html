@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UAAA AI Studio - Voice Studio V2.0</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101827;color:#fff;
+ font-family:Arial,sans-serif
+}
+header{
+ background:#17243a;padding:17px;
+ display:flex;justify-content:space-between;
+ align-items:center;flex-wrap:wrap;gap:10px
+}
+header h2{margin:0;font-size:20px}
+a{color:#60c7ff;text-decoration:none}
+.container{max-width:1000px;margin:auto;padding:15px}
+.card{
+ background:#1b2940;border:1px solid #34445f;
+ border-radius:12px;padding:16px;margin-bottom:15px
+}
+h3{margin-top:0;color:#60c7ff}
+label{display:block;margin:12px 0 6px;font-size:14px}
+input,select,textarea{
+ width:100%;padding:11px;border-radius:7px;
+ border:1px solid #52647f;background:#101827;
+ color:white;font-size:15px
+}
+textarea{min-height:100px;resize:vertical}
+button{
+ border:0;border-radius:7px;padding:11px 15px;
+ margin:5px 3px 5px 0;font-size:14px;
+ font-weight:bold;cursor:pointer
+}
+.primary{background:#1688e8;color:white}
+.green{background:#16a36a;color:white}
+.orange{background:#d98219;color:white}
+.red{background:#bd4141;color:white}
+.gray{background:#52647f;color:white}
+button:disabled{opacity:.5}
+.row{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:12px
+}
+.scene{
+ background:#253650;padding:14px;
+ border-radius:10px;margin:12px 0;
+ border:1px solid #455a79
+}
+.scene h4{margin:0 0 10px;color:#ffd166}
+.small{font-size:12px;color:#b8c7d9}
+.status{
+ padding:10px;background:#101827;
+ border-radius:7px;margin-top:10px;
+ color:#a9e8c8;white-space:pre-wrap
+}
+.preset{
+ display:inline-block;background:#344b69;
+ border-radius:8px;padding:10px;margin:4px;
+ cursor:pointer;border:1px solid #52647f
+}
+.preset.active{background:#087bba;border-color:#60c7ff}
+.range-value{color:#ffd166}
+@media(max-width:600px){
+ .row{grid-template-columns:1fr}
+ header{align-items:flex-start}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h2>🎙️ UAAA Voice Studio V2.0</h2>
+ <div>
+  <a href="index.html">Dashboard</a> |
+  <a href="projects.html">My Projects</a>
+ </div>
+</header>
+
+<div class="container">
+
+ <div class="card">
+  <h3>📁 Select Project</h3>
+  <label>Choose Your Project</label>
+  <select id="projectSelect">
+   <option value="">Loading Projects...</option>
+  </select>
+  <div id="projectInfo" class="small"></div>
+ </div>
+
+ <div class="card">
+  <h3>🎭 Voice Style Presets</h3>
+  <p class="small">अपनी जरूरत के अनुसार Voice Style चुनें।</p>
+
+  <div>
+   <button class="preset active" data-preset="news">📰 News Presenter</button>
+   <button class="preset" data-preset="story">📖 Storytelling</button>
+   <button class="preset" data-preset="motivation">🔥 Motivational</button>
+   <button class="preset" data-preset="professional">💼 Professional</button>
+  </div>
+
+  <div class="row">
+   <div>
+    <label>Available Device Voice</label>
+    <select id="voiceSelect"></select>
+   </div>
+   <div>
+    <label>Language</label>
+    <select id="language">
+     <option value="hi-IN">Hindi (India)</option>
+     <option value="en-IN">English (India)</option>
+     <option value="en-US">English (US)</option>
+     <option value="bho">Bhojpuri (if available)</option>
+    </select>
+   </div>
+  </div>
+
+  <div class="row">
+   <div>
+    <label>Speaking Speed: <span id="speedValue" class="range-value">1.0</span></label>
+    <input type="range" id="speed" min="0.6" max="1.5" step="0.1" value="1">
+   </div>
+   <div>
+    <label>Pitch: <span id="pitchValue" class="range-value">1.0</span></label>
+    <input type="range" id="pitch" min="0.5" max="1.5" step="0.1" value="1">
+   </div>
+  </div>
+
+  <label>Voice Volume: <span id="volumeValue" class="range-value">100%</span></label>
+  <input type="range" id="volume" min="0" max="1" step="0.1" value="1">
+
+  <label>Preview Text</label>
+  <textarea id="previewText">नमस्कार! आप देख रहे हैं UAAA News. आज की बड़ी खबरों के साथ आपका स्वागत है।</textarea>
+
+  <button class="primary" id="previewBtn">▶ Preview Voice</button>
+  <button class="red" id="stopBtn">■ Stop Voice</button>
+  <button class="green" id="saveSettingsBtn">💾 Save Voice Settings</button>
+
+  <div id="voiceStatus" class="status">Voice Studio Ready.</div>
+ </div>
+
+ <div class="card">
+  <h3>🎬 Scene-wise Voice Studio</h3>
+  <p class="small">
+   हर Scene का Dialogue जाँचें। Browser TTS से आवाज बनाएं
+   या अपना Audio Upload करें।
+  </p>
+
+  <div id="scenesContainer">
+   <p class="small">पहले कोई Project चुनें।</p>
+  </div>
+
+  <button class="green" id="saveAllBtn">💾 Save All Voice Data</button>
+  <button class="primary" id="playAllBtn">▶ Play All Scenes</button>
+  <button class="red" id="stopAllBtn">■ Stop All</button>
+ </div>
+
+ <div class="card">
+  <h3>ℹ️ Free Voice Information</h3>
+  <p class="small">
+   यह Studio आपके मोबाइल या ब्राउज़र में उपलब्ध Speech Synthesis
+   Voices का उपयोग करता है। कोई Paid API नहीं जुड़ी है।
+   उपलब्ध आवाज़ें डिवाइस के अनुसार अलग हो सकती हैं।
+   Uploaded Audio IndexedDB में सेव होता है।
+  </p>
+ </div>
+
+</div>
+
+<script>
+const PROJECT_KEY = "uaaaProjects";
+const DB_NAME = "UAAA_Voice_Audio_DB";
+const STORE_NAME = "audio";
+
+let projects = [];
+let currentProject = null;
+let currentScenes = [];
+let voices = [];
+let currentPreset = "news";
+let db = null;
+let playIndex = 0;
+let playingAll = false;
+
+const $ = id => document.getElementById(id);
+
+function status(message){
+ $("voiceStatus").textContent = message;
+}
+
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  const request = indexedDB.open(DB_NAME,1);
+
+  request.onupgradeneeded = e=>{
+   const database=e.target.result;
+   if(!database.objectStoreNames.contains(STORE_NAME)){
+    database.createObjectStore(STORE_NAME);
+   }
+  };
+
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+ });
+}
+
+function dbSave(key,blob){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE_NAME,"readwrite");
+  tx.objectStore(STORE_NAME).put(blob,key);
+  tx.oncomplete=()=>resolve(true);
+  tx.onerror=()=>reject(tx.error);
+ });
+}
+
+function dbGet(key){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE_NAME,"readonly");
+  const req=tx.objectStore(STORE_NAME).get(key);
+  req.onsuccess=()=>resolve(req.result || null);
+  req.onerror=()=>reject(req.error);
+ });
+}
+
+function loadProjects(){
+ try{
+  projects=JSON.parse(localStorage.getItem(PROJECT_KEY)||"[]");
+  if(!Array.isArray(projects)) projects=[];
+ }catch(e){
+  projects=[];
+ }
+
+ const select=$("projectSelect");
+ select.innerHTML='<option value="">Select Project</option>';
+
+ projects.forEach((p,i)=>{
+  const option=document.createElement("option");
+  option.value=i;
+  option.textContent=p.name || p.projectName || ("Project "+(i+1));
+  select.appendChild(option);
+ });
+}
+
+function getSceneText(scene){
+ return scene.dialogue ||
+        scene.text ||
+        scene.script ||
+        scene.voiceText ||
+        "";
+}
+
+function normalizeScenes(project){
+ let scenes=Array.isArray(project.scenes)?project.scenes:[];
+ if(!scenes.length && Array.isArray(project.script)){
+  scenes=project.script;
+ }
+
+ return scenes.map((s,i)=>({
+  ...s,
+  id:s.id || s.sceneId || ("scene_"+(i+1)),
+  dialogue:getSceneText(s),
+  audioMode:s.audioMode || "tts",
+  audioKey:s.audioKey || ""
+ }));
+}
+
+function loadProject(index){
+ if(index===""){
+  currentProject=null;
+  currentScenes=[];
+  $("scenesContainer").innerHTML="<p>Select a project first.</p>";
+  $("projectInfo").textContent="";
+  return;
+ }
+
+ currentProject=projects[Number(index)];
+
+ if(!currentProject) return;
+
+ currentScenes=normalizeScenes(currentProject);
+
+ $("projectInfo").textContent=
+  "Project: "+(currentProject.name || currentProject.projectName || "Untitled")+
+  " | Scenes: "+currentScenes.length;
+
+ loadProjectSettings();
+ renderScenes();
+}
+
+function loadProjectSettings(){
+ const settings=currentProject.voiceData || {};
+
+ if(settings.speed) $("speed").value=settings.speed;
+ if(settings.pitch) $("pitch").value=settings.pitch;
+ if(settings.volume!==undefined) $("volume").value=settings.volume;
+ if(settings.language) $("language").value=settings.language;
+
+ currentPreset=settings.preset || "news";
+ updatePresetUI();
+ updateRangeLabels();
+}
+
+function renderScenes(){
+ const container=$("scenesContainer");
+ container.innerHTML="";
+
+ if(!currentScenes.length){
+  container.innerHTML=
+   '<p class="small">इस Project में कोई Scene नहीं मिला। पहले Script Studio में Scenes सेव करें।</p>';
+  return;
+ }
+
+ currentScenes.forEach((scene,index)=>{
+  const box=document.createElement("div");
+  box.className="scene";
+
+  const title=document.createElement("h4");
+  title.textContent="SCENE "+(index+1);
+  box.appendChild(title);
+
+  const label=document.createElement("label");
+  label.textContent="Dialogue / Voice Text";
+  box.appendChild(label);
+
+  const textarea=document.createElement("textarea");
+  textarea.value=scene.dialogue || "";
+  textarea.placeholder="Scene dialogue...";
+  textarea.addEventListener("input",()=>{
+   currentScenes[index].dialogue=textarea.value;
+  });
+  box.appendChild(textarea);
+
+  const modeLabel=document.createElement("label");
+  modeLabel.textContent="Audio Mode";
+  box.appendChild(modeLabel);
+
+  const mode=document.createElement("select");
+  mode.innerHTML=
+   '<option value="tts">Free Browser TTS</option>'+
+   '<option value="upload">Uploaded Audio</option>';
+  mode.value=scene.audioMode;
+  mode.addEventListener("change",()=>{
+   currentScenes[index].audioMode=mode.value;
+  });
+  box.appendChild(mode);
+
+  const fileLabel=document.createElement("label");
+  fileLabel.textContent="Upload Audio File";
+  box.appendChild(fileLabel);
+
+  const file=document.createElement("input");
+  file.type="file";
+  file.accept="audio/*";
+  file.addEventListener("change",async()=>{
+   if(!file.files[0]) return;
+   try{
+    const key=audioKey(index);
+    await dbSave(key,file.files[0]);
+    currentScenes[index].audioKey=key;
+    currentScenes[index].audioMode="upload";
+    mode.value="upload";
+    status("Scene "+(index+1)+" audio uploaded and saved.");
+   }catch(e){
+    status("Audio save error: "+e.message);
+   }
+  });
+  box.appendChild(file);
+
+  const buttons=document.createElement("div");
+
+  const speakBtn=document.createElement("button");
+  speakBtn.className="primary";
+  speakBtn.textContent="▶ Generate / Play TTS";
+  speakBtn.addEventListener("click",()=>{
+   currentScenes[index].audioMode="tts";
+   mode.value="tts";
+   speakText(currentScenes[index].dialogue);
+  });
+  buttons.appendChild(speakBtn);
+
+  const playBtn=document.createElement("button");
+  playBtn.className="green";
+  playBtn.textContent="▶ Play Uploaded Audio";
+  playBtn.addEventListener("click",async()=>{
+   await playUploaded(index);
+  });
+  buttons.appendChild(playBtn);
+
+  box.appendChild(buttons);
+  container.appendChild(box);
+ });
+}
+
+function audioKey(index){
+ const projectId=currentProject.id ||
+  currentProject.projectId ||
+  currentProject.name ||
+  "project";
+
+ const sceneId=currentScenes[index].id;
+ return String(projectId)+"_"+String(sceneId);
+}
+
+function getSelectedVoice(){
+ const uri=$("voiceSelect").value;
+ return voices.find(v=>v.voiceURI===uri) || null;
+}
+
+function speakText(text){
+ if(!text || !text.trim()){
+  status("इस Scene में Dialogue उपलब्ध नहीं है।");
+  return;
+ }
+
+ if(!("speechSynthesis" in window)){
+  status("इस Browser में Speech Synthesis उपलब्ध नहीं है।");
+  return;
+ }
+
+ speechSynthesis.cancel();
+
+ const utterance=new SpeechSynthesisUtterance(text);
+ const voice=getSelectedVoice();
+
+ if(voice) utterance.voice=voice;
+
+ utterance.lang=$("language").value;
+ utterance.rate=Number($("speed").value);
+ utterance.pitch=Number($("pitch").value);
+ utterance.volume=Number($("volume").value);
+
+ utterance.onstart=()=>status("Voice Playing...");
+ utterance.onend=()=>status("Voice Preview Complete.");
+ utterance.onerror=e=>status("Voice Error: "+e.error);
+
+ speechSynthesis.speak(utterance);
+}
+
+async function playUploaded(index){
+ try{
+  const key=currentScenes[index].audioKey || audioKey(index);
+  const blob=await dbGet(key);
+
+  if(!blob){
+   status("इस Scene की Uploaded Audio नहीं मिली।");
+   return;
+  }
+
+  speechSynthesis.cancel();
+
+  const url=URL.createObjectURL(blob);
+  const audio=new Audio(url);
+  audio.volume=Number($("volume").value);
+
+  audio.onended=()=>{
+   URL.revokeObjectURL(url);
+   status("Uploaded Audio Complete.");
+  };
+
+  audio.onerror=()=>{
+   URL.revokeObjectURL(url);
+   status("Audio Playback Error.");
+  };
+
+  await audio.play();
+  status("Uploaded Audio Playing...");
+ }catch(e){
+  status("Audio Error: "+e.message);
+ }
+}
+
+function loadVoices(){
+ voices=speechSynthesis.getVoices();
+ const select=$("voiceSelect");
+ const old=select.value;
+
+ select.innerHTML="";
+
+ if(!voices.length){
+  const op=document.createElement("option");
+  op.textContent="No device voices available";
+  select.appendChild(op);
+  return;
+ }
+
+ voices.forEach(v=>{
+  const option=document.createElement("option");
+  option.value=v.voiceURI;
+  option.textContent=v.name+" ("+v.lang+")";
+  select.appendChild(option);
+ });
+
+ if(old && voices.some(v=>v.voiceURI===old)){
+  select.value=old;
+ }else{
+  const hindi=voices.find(v=>v.lang.toLowerCase().startsWith("hi"));
+  if(hindi) select.value=hindi.voiceURI;
+ }
+}
+
+function updateRangeLabels(){
+ $("speedValue").textContent=Number($("speed").value).toFixed(1);
+ $("pitchValue").textContent=Number($("pitch").value).toFixed(1);
+ $("volumeValue").textContent=Math.round(Number($("volume").value)*100)+"%";
+}
+
+function applyPreset(preset){
+ currentPreset=preset;
+
+ const presets={
+  news:{speed:1.1,pitch:0.95,volume:1},
+  story:{speed:0.9,pitch:1.05,volume:1},
+  motivation:{speed:1.08,pitch:1.1,volume:1},
+  professional:{speed:1,pitch:1,volume:1}
+ };
+
+ const p=presets[preset];
+ if(!p) return;
+
+ $("speed").value=p.speed;
+ $("pitch").value=p.pitch;
+ $("volume").value=p.volume;
+
+ updatePresetUI();
+ updateRangeLabels();
+ status("Voice Style selected: "+preset);
+}
+
+function updatePresetUI(){
+ document.querySelectorAll(".preset").forEach(btn=>{
+  btn.classList.toggle("active",btn.dataset.preset===currentPreset);
+ });
+}
+
+function saveSettings(){
+ if(!currentProject){
+  status("पहले Project चुनें।");
+  return;
+ }
+
+ currentProject.voiceData={
+  preset:currentPreset,
+  speed:Number($("speed").value),
+  pitch:Number($("pitch").value),
+  volume:Number($("volume").value),
+  language:$("language").value,
+  voiceURI:$("voiceSelect").value
+ };
+
+ saveProject();
+ status("Voice Settings successfully saved.");
+}
+
+function saveProject(){
+ if(!currentProject) return;
+
+ currentProject.scenes=currentScenes;
+
+ const index=Number($("projectSelect").value);
+ projects[index]=currentProject;
+
+ localStorage.setItem(PROJECT_KEY,JSON.stringify(projects));
+}
+
+function saveAll(){
+ if(!currentProject){
+  status("पहले Project चुनें।");
+  return;
+ }
+
+ saveSettings();
+ saveProject();
+ status("All Voice Data Saved Successfully.");
+}
+
+async function playAll(){
+ if(!currentScenes.length){
+  status("No Scenes Available.");
+  return;
+ }
+
+ speechSynthesis.cancel();
+ playingAll=true;
+ playIndex=0;
+ playNext();
+}
+
+async function playNext(){
+ if(!playingAll || playIndex>=currentScenes.length){
+  playingAll=false;
+  status("All Scenes Playback Complete.");
+  return;
+ }
+
+ const index=playIndex;
+ const scene=currentScenes[index];
+
+ if(scene.audioMode==="upload"){
+  try{
+   const key=scene.audioKey || audioKey(index);
+   const blob=await dbGet(key);
+
+   if(blob){
+    const url=URL.createObjectURL(blob);
+    const audio=new Audio(url);
+    audio.volume=Number($("volume").value);
+
+    status("Playing Scene "+(index+1)+" Uploaded Audio");
+
+    audio.onended=()=>{
+     URL.revokeObjectURL(url);
+     playIndex++;
+     playNext();
+    };
+
+    audio.onerror=()=>{
+     URL.revokeObjectURL(url);
+     playIndex++;
+     playNext();
+    };
+
+    await audio.play();
+    return;
+   }
+  }catch(e){}
+ }
+
+ if(!scene.dialogue || !scene.dialogue.trim()){
+  playIndex++;
+  playNext();
+  return;
+ }
+
+ const utterance=new SpeechSynthesisUtterance(scene.dialogue);
+ const voice=getSelectedVoice();
+
+ if(voice) utterance.voice=voice;
+
+ utterance.lang=$("language").value;
+ utterance.rate=Number($("speed").value);
+ utterance.pitch=Number($("pitch").value);
+ utterance.volume=Number($("volume").value);
+
+ status("Playing Scene "+(index+1));
+
+ utterance.onend=()=>{
+  playIndex++;
+  playNext();
+ };
+
+ utterance.onerror=()=>{
+  playIndex++;
+  playNext();
+ };
+
+ speechSynthesis.speak(utterance);
+}
+
+function stopAll(){
+ playingAll=false;
+ speechSynthesis.cancel();
+ status("Playback Stopped.");
+}
+
+$("projectSelect").addEventListener("change",e=>{
+ loadProject(e.target.value);
+});
+
+document.querySelectorAll(".preset").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  applyPreset(btn.dataset.preset);
+ });
+});
+
+$("speed").addEventListener("input",updateRangeLabels);
+$("pitch").addEventListener("input",updateRangeLabels);
+$("volume").addEventListener("input",updateRangeLabels);
+
+$("previewBtn").addEventListener("click",()=>{
+ speakText($("previewText").value);
+});
+
+$("stopBtn").addEventListener("click",()=>{
+ stopAll();
+});
+
+$("saveSettingsBtn").addEventListener("click",saveSettings);
+$("saveAllBtn").addEventListener("click",saveAll);
+$("playAllBtn").addEventListener("click",playAll);
+$("stopAllBtn").addEventListener("click",stopAll);
+
+(async function init(){
+ try{
+  db=await openDB();
+  loadProjects();
+  loadVoices();
+  updateRangeLabels();
+
+  if(speechSynthesis.onvoiceschanged!==undefined){
+   speechSynthesis.onvoiceschanged=loadVoices;
+  }
+
+  status("Voice Studio V2.0 Ready. Free Browser TTS Active.");
+ }catch(e){
+  status("Initialization Error: "+e.message);
+ }
+})();
+</script>
+
+</body>
+  </html>
