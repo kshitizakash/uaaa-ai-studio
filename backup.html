@@ -3,124 +3,263 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UAAA AI Studio - Backup & Restore V3.8</title>
+<title>UAAA AI Studio - Backup & Restore V3.8.1</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#172033;font-family:Arial,sans-serif}header{background:#14213d;color:#fff;padding:20px}header h1{margin:0;font-size:22px}header p{margin:7px 0 0;color:#dbe5f5;font-size:14px}.wrap{max-width:900px;margin:22px auto;padding:0 14px}.card{background:#fff;border:1px solid #dce3ed;border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px rgba(20,33,61,.05)}h2{font-size:18px;margin:0 0 10px}.muted{color:#5c687a;font-size:14px;line-height:1.55}.btn{border:0;border-radius:9px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer;margin:8px 7px 0 0}.primary{background:#1769d2;color:#fff}.secondary{background:#e8eef7;color:#172033}.danger{background:#a52a2a;color:#fff}.choice{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}.choice label{font-size:14px}.status{padding:12px;border-radius:9px;background:#f0f4fa;margin-top:12px;white-space:pre-wrap;font-size:14px;line-height:1.5}.status.ok{background:#e8f7ed;color:#155b2b}.status.err{background:#fff0f0;color:#8b1d1d}.status.warn{background:#fff7e6;color:#76500b}input[type=file]{display:block;margin:12px 0;max-width:100%}.small{font-size:12px;color:#687589;margin-top:10px}a{color:#1769d2}
+*{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#172033;font-family:Arial,sans-serif}header{background:#14213d;color:#fff;padding:20px}header h1{margin:0;font-size:22px}header p{margin:7px 0 0;color:#dbe5f5;font-size:14px}.wrap{max-width:900px;margin:22px auto;padding:0 14px}.card{background:#fff;border:1px solid #dce3ed;border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px rgba(20,33,61,.05)}h2{font-size:18px;margin:0 0 10px}.muted{color:#5c687a;font-size:14px;line-height:1.55}.btn{border:0;border-radius:9px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer;margin:8px 7px 0 0}.btn:disabled{opacity:.55;cursor:wait}.primary{background:#1769d2;color:#fff}.secondary{background:#e8eef7;color:#172033}.status{padding:12px;border-radius:9px;background:#f0f4fa;margin-top:12px;white-space:pre-wrap;font-size:14px;line-height:1.5;overflow-wrap:anywhere}.status.ok{background:#e8f7ed;color:#155b2b}.status.err{background:#fff0f0;color:#8b1d1d}.status.warn{background:#fff7e6;color:#76500b}.choice{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}.choice label{font-size:14px}input[type=file]{display:block;margin:12px 0;max-width:100%}.small{font-size:12px;color:#687589;margin-top:10px}a{color:#1769d2}
 </style>
 </head>
 <body>
-<header><h1>UAAA AI Studio</h1><p>Backup & Restore · V3.8</p></header>
+<header><h1>UAAA AI Studio</h1><p>Backup & Restore · V3.8.1</p></header>
 <main class="wrap">
  <section class="card">
   <h2>1. Create Backup</h2>
-  <p class="muted">इस विकल्प से इस वेबसाइट के browser में मौजूद Local Storage और उपलब्ध IndexedDB databases का backup एक JSON फाइल में बनेगा। इसे मोबाइल/लैपटॉप में सुरक्षित रख सकते हैं।</p>
+  <p class="muted">यह पेज इस वेबसाइट के वर्तमान browser origin का Local Storage और उपलब्ध IndexedDB databases backup करता है। IndexedDB में रखे Blob/File media records भी JSON backup में शामिल किए जा सकते हैं। बड़ी media files होने पर backup बहुत बड़ा हो सकता है।</p>
   <button class="btn primary" id="exportBtn">Download Full Backup</button>
-  <div class="small">Backup उसी UAAA AI Studio वेबसाइट के browser data का होगा। निजी/दूसरे वेबसाइटों का डेटा शामिल नहीं होगा।</div>
+  <div class="small">Backup पूरा होने के बाद JSON फाइल को सुरक्षित जगह रखें। यह automatic cloud sync नहीं है।</div>
  </section>
  <section class="card">
   <h2>2. Restore Backup</h2>
-  <p class="muted">पहले अपनी backup JSON फाइल चुनें। Merge मौजूदा डेटा को हटाए बिना backup का डेटा जोड़े/अपडेट करेगा। Replace backup में मौजूद Local Storage keys और IndexedDB stores के पुराने records हटाकर backup के records रखेगा।</p>
+  <p class="muted">अपनी UAAA JSON backup फाइल चुनें। Merge मौजूदा Local Storage keys को नहीं बदलेगा और IndexedDB में पहले से मौजूद समान keys वाले records को छोड़ देगा। Replace केवल backup में मौजूद Local Storage keys और IndexedDB stores को backup के अनुसार बदलेगा; backup में न होने वाले अन्य keys/stores को नहीं हटाएगा।</p>
   <input type="file" id="backupFile" accept=".json,application/json">
   <div class="choice">
-   <label><input type="radio" name="restoreMode" value="merge" checked> Merge (सुरक्षित विकल्प)</label>
-   <label><input type="radio" name="restoreMode" value="replace"> Replace (सावधानी से)</label>
+   <label><input type="radio" name="restoreMode" value="merge" checked> Merge (मौजूदा records बचाएँ)</label>
+   <label><input type="radio" name="restoreMode" value="replace"> Replace (चुने हुए stores बदलें)</label>
   </div>
   <button class="btn secondary" id="restoreBtn">Restore Selected Backup</button>
-  <div class="small">Replace करने से पहले वर्तमान डेटा का नया backup बना लें। Restore के बाद Dashboard/Editor को refresh करें।</div>
+  <div class="small">Restore से पहले वर्तमान डिवाइस का अलग backup बनाना बेहतर है। Restore के बाद Dashboard/Editor refresh करें।</div>
  </section>
  <section class="card">
   <h2>Backup Status</h2>
-  <div id="status" class="status">Ready. पहले Backup बनाना या backup फाइल चुनना शुरू करें।</div>
+  <div id="status" class="status">Ready. Backup बनाने या JSON backup चुनने के लिए ऊपर दिए विकल्प इस्तेमाल करें।</div>
  </section>
  <section class="card">
   <h2>महत्वपूर्ण जानकारी</h2>
-  <p class="muted">यह V3.8 का अलग Backup पेज है। यह अपने आप cloud sync नहीं करता। IndexedDB backup browser के support पर निर्भर है। अगर browser IndexedDB database enumeration support नहीं करता, तो status में इसकी सूचना दिखाई जाएगी। Backup फाइल में वीडियो/ऑडियो जैसे media records हो सकते हैं, इसलिए फाइल बड़ी हो सकती है।</p>
-  <p class="muted">यह पेज उसी domain पर चलना चाहिए जहाँ UAAA AI Studio चल रहा है, जैसे GitHub Pages। इसे अपने कंप्यूटर में file:// से खोलने पर अलग storage मिलेगा।</p>
+  <p class="muted">यह मैनुअल Backup/Restore है, cloud sync नहीं। IndexedDB database की सूची पढ़ने के लिए browser support जरूरी है। यदि browser यह सुविधा नहीं देता, तो backup को अधूरा बताकर रोका जाएगा—सिर्फ Local Storage backup को Full Backup नहीं कहा जाएगा।</p>
+  <p class="muted">यह पेज उसी GitHub Pages वेबसाइट/origin पर खोलें जहाँ UAAA AI Studio चलता है। कंप्यूटर में file:// से खोलने पर अलग storage मिलेगा। किसी दूसरे device पर restore करने से पहले उसी वेबसाइट को खोलें।</p>
  </section>
 </main>
 <script>
-const KNOWN_APP_KEYS = ['uaaaProjects'];
+'use strict';
 const $ = id => document.getElementById(id);
-function status(message,type=''){$('status').className='status '+type;$('status').textContent=message}
-function bytesToBase64(buffer){let bytes=new Uint8Array(buffer),binary='';const chunk=0x8000;for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));return btoa(binary)}
-function base64ToBytes(value){const binary=atob(value),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes.buffer}
-async function pack(value){
+function showStatus(message,type=''){ $('status').className='status '+type; $('status').textContent=message; }
+function bytesToBase64(buffer){
+ const bytes=new Uint8Array(buffer);let binary='';const chunk=0x6000;
+ for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
+ return btoa(binary);
+}
+function base64ToBytes(value){
+ const binary=atob(value),bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return bytes.buffer;
+}
+async function pack(value,seen=new WeakSet()){
  if(value===null||typeof value!=='object')return value;
- if(value instanceof Blob)return {$type:'Blob',mime:value.type||'',data:bytesToBase64(await value.arrayBuffer())};
+ if(value instanceof Blob){
+  const result={$type:value instanceof File?'File':'Blob',mime:value.type||'',data:bytesToBase64(await value.arrayBuffer())};
+  if(value instanceof File){result.name=value.name;result.lastModified=value.lastModified;}
+  return result;
+ }
  if(value instanceof Date)return {$type:'Date',value:value.toISOString()};
  if(value instanceof ArrayBuffer)return {$type:'ArrayBuffer',data:bytesToBase64(value)};
  if(ArrayBuffer.isView(value))return {$type:'TypedArray',name:value.constructor.name,data:bytesToBase64(value.buffer.slice(value.byteOffset,value.byteOffset+value.byteLength))};
- if(Array.isArray(value)){const out=[];for(const item of value)out.push(await pack(item));return out;}
- const out={};for(const [key,item] of Object.entries(value))out[key]=await pack(item);return out;
+ if(value instanceof Map){const entries=[];for(const [k,v] of value.entries())entries.push([await pack(k,seen),await pack(v,seen)]);return {$type:'Map',entries};}
+ if(value instanceof Set){const values=[];for(const v of value.values())values.push(await pack(v,seen));return {$type:'Set',values};}
+ if(seen.has(value))throw new Error('किसी record में circular reference मिला; सुरक्षित JSON backup नहीं बन सकता।');
+ seen.add(value);
+ let out;
+ if(Array.isArray(value)){out=[];for(const item of value)out.push(await pack(item,seen));}
+ else{out={};for(const [key,item] of Object.entries(value))out[key]=await pack(item,seen);}
+ seen.delete(value);
+ return out;
 }
 function unpack(value){
  if(value===null||typeof value!=='object')return value;
- if(value.$type==='Blob')return new Blob([base64ToBytes(value.data)],{type:value.mime||''});
+ if(value.$type==='Blob'||value.$type==='File'){
+  const buffer=base64ToBytes(value.data);
+  return value.$type==='File'?new File([buffer],value.name||'backup-file',{type:value.mime||'',lastModified:value.lastModified||Date.now()}):new Blob([buffer],{type:value.mime||''});
+ }
  if(value.$type==='Date')return new Date(value.value);
  if(value.$type==='ArrayBuffer')return base64ToBytes(value.data);
- if(value.$type==='TypedArray'){const buffer=base64ToBytes(value.data),Ctor=window[value.name];return typeof Ctor==='function'?new Ctor(buffer):buffer;}
+ if(value.$type==='TypedArray'){
+  const buffer=base64ToBytes(value.data),Ctor=window[value.name];
+  if(typeof Ctor!=='function')throw new Error('अज्ञात TypedArray प्रकार: '+value.name);
+  return value.name==='DataView'?new DataView(buffer):new Ctor(buffer);
+ }
+ if(value.$type==='Map')return new Map(value.entries.map(([k,v])=>[unpack(k),unpack(v)]));
+ if(value.$type==='Set')return new Set(value.values.map(unpack));
  if(Array.isArray(value))return value.map(unpack);
  const out={};for(const [key,item] of Object.entries(value))out[key]=unpack(item);return out;
 }
-function requestResult(request){return new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('IndexedDB request failed'));});}
-function transactionDone(tx){return new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('IndexedDB transaction failed'));tx.onabort=()=>reject(tx.error||new Error('IndexedDB transaction aborted'));});}
+function requestResult(request){
+ return new Promise((resolve,reject)=>{
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('IndexedDB request failed'));
+ });
+}
+function transactionDone(tx){
+ return new Promise((resolve,reject)=>{
+  tx.oncomplete=()=>resolve();
+  tx.onabort=()=>reject(tx.error||new Error('IndexedDB transaction aborted'));
+  tx.onerror=()=>reject(tx.error||new Error('IndexedDB transaction failed'));
+ });
+}
+async function readStore(db,storeName){
+ const tx=db.transaction(storeName,'readonly'),done=transactionDone(tx),store=tx.objectStore(storeName),raw=[];
+ await new Promise((resolve,reject)=>{
+  const req=store.openCursor();
+  req.onerror=()=>reject(req.error||new Error('Cursor read failed: '+storeName));
+  req.onsuccess=()=>{
+   const cursor=req.result;
+   if(!cursor){resolve();return;}
+   // Cursor work is synchronous inside the active transaction.
+   raw.push({key:cursor.key,value:cursor.value});
+   cursor.continue();
+  };
+ });
+ await done;
+ const records=[];
+ for(const item of raw)records.push({key:await pack(item.key),value:await pack(item.value)});
+ return records;
+}
 async function readDatabase(name){
  const db=await requestResult(indexedDB.open(name));
  const schema={name,version:db.version,stores:[]};
- for(const storeName of Array.from(db.objectStoreNames)){
-  const tx=db.transaction(storeName,'readonly'),store=tx.objectStore(storeName);
-  const info={name:storeName,keyPath:store.keyPath,autoIncrement:store.autoIncrement,indexes:[],records:[]};
-  for(const indexName of Array.from(store.indexNames)){const idx=store.index(indexName);info.indexes.push({name:idx.name,keyPath:idx.keyPath,unique:idx.unique,multiEntry:idx.multiEntry});}
-  const records=await new Promise((resolve,reject)=>{const out=[],req=store.openCursor();req.onsuccess=async()=>{const cursor=req.result;if(!cursor){resolve(out);return;}try{out.push({key:await pack(cursor.key),value:await pack(cursor.value)});cursor.continue();}catch(e){reject(e);}};req.onerror=()=>reject(req.error);});
-  info.records=records;schema.stores.push(info);
- }
- db.close();return schema;
+ try{
+  for(const storeName of Array.from(db.objectStoreNames)){
+   const store=db.transaction(storeName,'readonly').objectStore(storeName);
+   const info={name:storeName,keyPath:store.keyPath,autoIncrement:store.autoIncrement,indexes:[],records:[]};
+   for(const indexName of Array.from(store.indexNames)){
+    const idx=store.index(indexName);
+    info.indexes.push({name:idx.name,keyPath:idx.keyPath,unique:idx.unique,multiEntry:idx.multiEntry});
+   }
+   info.records=await readStore(db,storeName);
+   schema.stores.push(info);
+  }
+ }finally{db.close();}
+ return schema;
 }
 async function getDatabaseNames(){
- if(!indexedDB.databases)throw new Error('इस browser में IndexedDB database list करने की सुविधा उपलब्ध नहीं है। Local Storage backup फिर भी बनाया जा सकता है।');
- const list=await indexedDB.databases();return [...new Set(list.map(x=>x.name).filter(Boolean))];
+ if(!indexedDB||typeof indexedDB.databases!=='function')
+  throw new Error('इस browser में IndexedDB database list करने की सुविधा उपलब्ध नहीं है। Full Backup नहीं बनाया गया। Chrome को update करके दोबारा कोशिश करें।');
+ const list=await indexedDB.databases();
+ return [...new Set(list.map(item=>item.name).filter(Boolean))];
 }
 async function makeBackup(){
- const local={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);local[key]=localStorage.getItem(key);}
- let databases=[],warning='';
- try{const names=await getDatabaseNames();for(const name of names)databases.push(await readDatabase(name));}
- catch(e){warning=e.message;}
- return {format:'UAAA_AI_STUDIO_BACKUP',version:1,createdAt:new Date().toISOString(),origin:location.origin,localStorage:local,indexedDB:databases,warning};
+ const local={};
+ for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);local[key]=localStorage.getItem(key);}
+ const names=await getDatabaseNames(),databases=[];
+ for(const name of names)databases.push(await readDatabase(name));
+ return {format:'UAAA_AI_STUDIO_BACKUP',version:2,createdAt:new Date().toISOString(),origin:location.origin,localStorage:local,indexedDB:databases};
 }
 $('exportBtn').addEventListener('click',async()=>{
- const btn=$('exportBtn');btn.disabled=true;status('Backup তৈরি হচ্ছে... বড় media থাকলে কিছুটা সময় লাগতে পারে।');
- try{const data=await makeBackup(),blob=new Blob([JSON.stringify(data)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='UAAA_Backup_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-  const dbCount=data.indexedDB.length,storeCount=data.indexedDB.reduce((n,d)=>n+d.stores.length,0),recordCount=data.indexedDB.reduce((n,d)=>n+d.stores.reduce((m,s)=>m+s.records.length,0),0);
-  status('Backup file download शुरू हो गया।\nLocal Storage keys: '+Object.keys(data.localStorage).length+'\nIndexedDB databases: '+dbCount+'\nObject stores: '+storeCount+'\nMedia/data records: '+recordCount+(data.warning?'\nध्यान दें: '+data.warning:''),'ok');
- }catch(e){status('Backup नहीं बन पाया: '+e.message,'err');}finally{btn.disabled=false;}
+ const btn=$('exportBtn');btn.disabled=true;showStatus('Backup तैयार हो रहा है। बड़ी media files होने पर समय लग सकता है...');
+ try{
+  const data=await makeBackup();
+  const json=JSON.stringify(data),blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='UAAA_Backup_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  const stores=data.indexedDB.reduce((n,d)=>n+d.stores.length,0);
+  const records=data.indexedDB.reduce((n,d)=>n+d.stores.reduce((m,s)=>m+s.records.length,0),0);
+  showStatus('Backup file download शुरू हो गया।\nLocal Storage keys: '+Object.keys(data.localStorage).length+'\nIndexedDB databases: '+data.indexedDB.length+'\nObject stores: '+stores+'\nIndexedDB records: '+records+'\nJSON size: '+(blob.size/1024/1024).toFixed(2)+' MB','ok');
+ }catch(error){
+  showStatus('Full Backup नहीं बना: '+(error&&error.message?error.message:String(error))+'\nकोई अधूरा backup डाउनलोड नहीं किया गया। आपका मौजूदा डेटा नहीं बदला गया।','err');
+ }finally{btn.disabled=false;}
 });
-async function ensureDatabase(dbInfo){
- let currentVersion;
- try{const probe=await requestResult(indexedDB.open(dbInfo.name));currentVersion=probe.version;probe.close();}
- catch(e){throw e;}
- const wantedVersion=Math.max(currentVersion||1,dbInfo.version||1)+1;
- const db=await new Promise((resolve,reject)=>{const req=indexedDB.open(dbInfo.name,wantedVersion);req.onupgradeneeded=()=>{const d=req.result;for(const s of dbInfo.stores){let store;if(!d.objectStoreNames.contains(s.name))store=d.createObjectStore(s.name,{keyPath:s.keyPath===null?undefined:s.keyPath,autoIncrement:!!s.autoIncrement});else store=req.transaction.objectStore(s.name);for(const idx of (s.indexes||[])){if(!store.indexNames.contains(idx.name))store.createIndex(idx.name,idx.keyPath,{unique:!!idx.unique,multiEntry:!!idx.multiEntry});}}};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('Database upgrade blocked. दूसरे खुले UAAA tabs बंद करके फिर कोशिश करें।'));});
- return db;
+function needsSchemaUpgrade(existing,info){
+ for(const s of info.stores||[]){
+  if(!existing.objectStoreNames.contains(s.name))return true;
+  const store=existing.transaction(s.name,'readonly').objectStore(s.name);
+  for(const idx of s.indexes||[])if(!store.indexNames.contains(idx.name))return true;
+ }
+ return false;
 }
-async function restoreDatabase(dbInfo,mode){
- const db=await ensureDatabase(dbInfo);
- const names=dbInfo.stores.map(s=>s.name).filter(n=>db.objectStoreNames.contains(n));
- if(!names.length){db.close();return 0;}
- const tx=db.transaction(names,'readwrite');let count=0;
- for(const storeInfo of dbInfo.stores){if(!db.objectStoreNames.contains(storeInfo.name))continue;const store=tx.objectStore(storeInfo.name);if(mode==='replace')store.clear();for(const record of storeInfo.records||[]){const value=unpack(record.value),key=unpack(record.key);if(store.keyPath===null)store.put(value,key);else store.put(value);count++;}}
- await transactionDone(tx);db.close();return count;
+async function openDatabaseForRestore(info){
+ let existing=await requestResult(indexedDB.open(info.name));
+ const currentVersion=existing.version;
+ let upgrade=needsSchemaUpgrade(existing,info);
+ for(const s of info.stores||[]){
+  if(existing.objectStoreNames.contains(s.name)){
+   const store=existing.transaction(s.name,'readonly').objectStore(s.name);
+   if(JSON.stringify(store.keyPath)!==JSON.stringify(s.keyPath)||store.autoIncrement!==s.autoIncrement){
+    existing.close();throw new Error('Database '+info.name+' के store '+s.name+' का key schema अलग है। सुरक्षित restore रोक दिया गया।');
+   }
+  }
+ }
+ existing.close();
+ if(!upgrade)return await requestResult(indexedDB.open(info.name));
+ const targetVersion=Math.max(currentVersion,info.version||1)+1;
+ return await new Promise((resolve,reject)=>{
+  const req=indexedDB.open(info.name,targetVersion);
+  req.onupgradeneeded=()=>{
+   const db=req.result,tx=req.transaction;
+   for(const s of info.stores||[]){
+    let store;
+    if(!db.objectStoreNames.contains(s.name))
+     store=db.createObjectStore(s.name,{keyPath:s.keyPath===null?undefined:s.keyPath,autoIncrement:!!s.autoIncrement});
+    else store=tx.objectStore(s.name);
+    for(const idx of s.indexes||[])if(!store.indexNames.contains(idx.name))
+     store.createIndex(idx.name,idx.keyPath,{unique:!!idx.unique,multiEntry:!!idx.multiEntry});
+   }
+  };
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('Database open/upgrade failed'));
+  req.onblocked=()=>reject(new Error('Database upgrade blocked है। UAAA के दूसरे खुले tabs बंद करके फिर कोशिश करें।'));
+ });
+}
+async function restoreDatabase(info,mode){
+ const db=await openDatabaseForRestore(info);
+ const names=(info.stores||[]).map(s=>s.name).filter(n=>db.objectStoreNames.contains(n));
+ if(!names.length){db.close();return {added:0,skipped:0};}
+ const tx=db.transaction(names,'readwrite'),done=transactionDone(tx);
+ let added=0,skipped=0;
+ for(const s of info.stores||[]){
+  if(!db.objectStoreNames.contains(s.name))continue;
+  const store=tx.objectStore(s.name);
+  if(mode==='replace')store.clear();
+  for(const record of s.records||[]){
+   const value=unpack(record.value),key=unpack(record.key);
+   const req=store.keyPath===null?store.add(value,key):store.add(value);
+   req.onsuccess=()=>{added++;};
+   req.onerror=event=>{
+    if(event.target.error&&event.target.error.name==='ConstraintError'){
+     event.preventDefault();event.stopPropagation();skipped++;
+    }
+   };
+  }
+ }
+ await done;db.close();return {added,skipped};
 }
 $('restoreBtn').addEventListener('click',async()=>{
- const file=$('backupFile').files[0];if(!file){status('पहले backup JSON फाइल चुनें।','warn');return;}
+ const file=$('backupFile').files[0];
+ if(!file){showStatus('पहले backup JSON फाइल चुनें।','warn');return;}
  const mode=document.querySelector('input[name="restoreMode"]:checked').value;
- if(mode==='replace'&&!confirm('Replace mode backup में मौजूद IndexedDB stores को खाली करके backup records रखेगा और backup में मौजूद Local Storage keys के values बदल देगा। क्या आपने वर्तमान डेटा का backup बना लिया है?'))return;
- const btn=$('restoreBtn');btn.disabled=true;status('Backup पढ़ा जा रहा है...');
+ if(mode==='replace'&&!confirm('Replace mode backup में शामिल IndexedDB stores के records और backup में मौजूद Local Storage keys बदल देगा। दूसरे records/stores नहीं हटेंगे। क्या आपने इस डिवाइस का वर्तमान backup सुरक्षित कर लिया है?'))return;
+ const btn=$('restoreBtn');btn.disabled=true;showStatus('Backup file जाँची जा रही है...');
  try{
-  const data=JSON.parse(await file.text());if(data.format!=='UAAA_AI_STUDIO_BACKUP'||!data.localStorage||!Array.isArray(data.indexedDB))throw new Error('यह UAAA AI Studio की मान्य backup फाइल नहीं है।');
-  let localCount=0;for(const [key,value] of Object.entries(data.localStorage)){if(mode==='merge'&&localStorage.getItem(key)!==null)continue;localStorage.setItem(key,value);localCount++;}
-  let dbCount=0,recordCount=0;for(const dbInfo of data.indexedDB){recordCount+=await restoreDatabase(dbInfo,mode);dbCount++;}
-  status('Restore पूरा हुआ।\nLocal Storage keys restored: '+localCount+'\nIndexedDB databases processed: '+dbCount+'\nRecords processed: '+recordCount+'\nअब Dashboard/Editor refresh करें।','ok');
- }catch(e){status('Restore पूरी नहीं हो सकी: '+e.message+'\nकृपया मौजूदा डेटा न हटाएँ और backup फाइल सुरक्षित रखें।','err');}finally{btn.disabled=false;}
+  const data=JSON.parse(await file.text());
+  if(data.format!=='UAAA_AI_STUDIO_BACKUP'||!data.localStorage||!Array.isArray(data.indexedDB))
+   throw new Error('यह UAAA AI Studio की मान्य backup फाइल नहीं है।');
+  if(data.version>2)throw new Error('यह backup format इस पेज के नए version का है।');
+  // Validate all database entries before changing localStorage.
+  for(const db of data.indexedDB){
+   if(!db.name||!Array.isArray(db.stores))throw new Error('Backup में IndexedDB schema अधूरा है।');
+   for(const s of db.stores)if(!s.name||!Array.isArray(s.records))throw new Error('Backup में store records अधूरे हैं।');
+  }
+  let localCount=0;
+  for(const [key,value] of Object.entries(data.localStorage)){
+   if(mode==='merge'&&localStorage.getItem(key)!==null)continue;
+   localStorage.setItem(key,value);localCount++;
+  }
+  let dbCount=0,added=0,skipped=0;
+  for(const info of data.indexedDB){
+   const result=await restoreDatabase(info,mode);
+   dbCount++;added+=result.added;skipped+=result.skipped;
+  }
+  showStatus('Restore प्रक्रिया पूरी हुई।\nLocal Storage keys restored: '+localCount+'\nIndexedDB databases processed: '+dbCount+'\nIndexedDB records added: '+added+'\nExisting records skipped in Merge: '+skipped+'\nअब Dashboard/Editor refresh करें।','ok');
+ }catch(error){
+  showStatus('Restore पूरी नहीं हो सकी: '+(error&&error.message?error.message:String(error))+'\nकृपया मौजूदा डेटा न हटाएँ और backup JSON फाइल सुरक्षित रखें।','err');
+ }finally{btn.disabled=false;}
 });
 </script>
 </body>
