@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UAAA AI Studio V3.7</title>
+<title>UAAA AI Studio V3.9</title>
 
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#eef2f7;color:#172033}
-header{background:#14213d;color:white;padding:18px}
+header{background:hsl(221, 51%, 16%);color:white;padding:18px}
 header h1{margin:0;font-size:22px}
 header p{margin:6px 0 0;color:#cbd5e1;font-size:13px}
 .container{max-width:1150px;margin:auto;padding:14px}
@@ -34,6 +34,7 @@ button:disabled{opacity:.5}
 .scene-card{width:130px;min-width:130px;padding:12px;border:2px solid #cbd5e1;border-radius:9px;background:#f8fafc;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y;position:relative;transition:border-color .15s,background .15s}
 .scene-card.active{border-color:#2563eb;background:#eff6ff}
 .scene-card strong{display:block}
+.scene-card .scene-position{font-size:11px;color:#2563eb;font-weight:bold;margin-top:4px}
 .scene-card span{font-size:11px;color:#64748b}
 .scene-card.dragging{opacity:.35;border:2px dashed #2563eb}
 .scene-card.drag-over{border:3px solid #ea580c;background:#fff7ed}
@@ -69,7 +70,7 @@ button:disabled{opacity:.5}
 
 <header>
 <h1>UAAA AI Studio</h1>
-<p>Version 3.7 – Professional Timeline Editing</p>
+<p>Version 3.9 – Professional Timeline Editing</p>
 </header>
 
 <div class="container">
@@ -116,7 +117,7 @@ button:disabled{opacity:.5}
 <div class="preview-wrap">
 <div id="videoPreview">
 <img id="previewImage">
-<div id="sceneNumber">Scene 1</div>
+<div id="sceneNumber">Scene ID -- · Position --</div>
 <div id="previewTitle">UAAA AI Studio</div>
 <div id="visualText">Your video preview will appear here.</div>
 <div id="subtitleBox"></div>
@@ -154,6 +155,8 @@ Load a project first.
 </div>
 
 <p class="small">
+हर Scene का Permanent ID अलग और स्थायी रहेगा। Position वर्तमान Timeline क्रम बताएगा और Drag/Move करने पर बदलेगा।
+<br>
 Mobile: किसी Scene को उँगली से दबाकर रखें और दूसरी जगह खींचें।
 Computer: Scene को Mouse से Drag करके नई जगह छोड़ें।
 </p>
@@ -409,10 +412,38 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const getData=k=>{try{return JSON.parse(localStorage.getItem(k)||"[]")}catch(e){return []}};
 const saveData=(k,d)=>localStorage.setItem(k,JSON.stringify(d));
 const projectName=p=>p.name||p.projectName||p.title||"Untitled Project";
+const formatSceneId=id=>String(Number(id)||0).padStart(2,"0");
 const textOf=d=>typeof d==="string"?d:(d?.text||d?.dialogue||d?.content||"");
 const visualOf=v=>typeof v==="string"?v:(v?.description||v?.visualDescription||v?.text||"");
 const subtitleOf=v=>v?.subtitle||"";
 const formatTime=n=>{n=Math.floor(n||0);return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")};
+
+/* Permanent Scene IDs never change when timeline order changes. */
+function ensureSceneIds(){
+ if(!currentProject)return;
+ const used=new Set();
+ let maxId=0;
+ scenes.forEach(s=>{
+  let id=Number(s.sceneId);
+  if(!Number.isInteger(id)||id<1||used.has(id))id=null;
+  if(id===null){
+   id=Math.max(1,Number(currentProject.sceneIdCounter)||1,maxId+1);
+   while(used.has(id))id++;
+  }
+  s.sceneId=id;
+  used.add(id);
+  maxId=Math.max(maxId,id);
+ });
+ currentProject.sceneIdCounter=Math.max(Number(currentProject.sceneIdCounter)||1,maxId+1);
+}
+
+function nextPermanentSceneId(){
+ if(!currentProject)return 1;
+ ensureSceneIds();
+ const id=Math.max(1,Number(currentProject.sceneIdCounter)||1);
+ currentProject.sceneIdCounter=id+1;
+ return id;
+}
 
 function loadProjectList(){
  projects=getData("uaaaProjects");
@@ -447,6 +478,7 @@ function loadProject(){
   const t=ts[i]||{};
 
   scenes.push({
+   sceneId:d.sceneId??visual.sceneId??t.sceneId??null,
    dialogue:typeof d==="string"?{text:d}:clone(d),
    visual:typeof visual==="string"?{description:visual,subtitle:""}:clone(visual),
    duration:Number(t.duration||10),
@@ -456,6 +488,10 @@ function loadProject(){
    audio:clone(t.audio||{})
   });
  }
+
+ ensureSceneIds();
+ /* Save the newly assigned IDs immediately so they remain permanent. */
+ writeProjectToStorage();
 
  musicData=currentProject.musicData||null;
  if(musicData)setMusicSource(musicData);
@@ -493,7 +529,8 @@ function renderTimeline(){
   b.dataset.index=i;
 
   b.innerHTML=
-   "<strong>Scene "+(i+1)+"</strong>"+
+   "<strong>Scene ID "+formatSceneId(s.sceneId)+"</strong>"+
+   "<div class='scene-position'>Position "+formatSceneId(i+1)+"</div>"+
    "<div class='scene-duration'>"+(s.duration||10)+" seconds</div>"+
    "<div class='drag-handle'>⠿ Hold & Move</div>";
 
@@ -650,7 +687,7 @@ function selectScene(i){
  selectedIndex=i;
  const s=scenes[i],e=s.effects||{},a=s.audio||{};
 
- $("sceneName").value="Scene "+(i+1);
+ $("sceneName").value="Scene ID "+formatSceneId(s.sceneId)+" · Position "+formatSceneId(i+1);
  $("sceneDuration").value=s.duration;
  $("subtitleStart").value=s.subtitleStart;
  $("subtitleEnd").value=s.subtitleEnd;
@@ -687,7 +724,7 @@ function showScene(i,elapsed){
 
  const img=$("previewImage"),txt=$("visualText"),sub=$("subtitleBox");
 
- $("sceneNumber").textContent="Scene "+(i+1);
+ $("sceneNumber").textContent="Scene ID "+formatSceneId(s.sceneId)+" · Position "+formatSceneId(i+1);
  txt.textContent=visualOf(s.visual)||"Scene "+(i+1);
 
  if(s.visual.image){
@@ -793,10 +830,12 @@ function readEditorIntoScene(){
 function persistProjectData(){
  if(!currentProject)return;
 
- currentProject.dialogues=scenes.map((s,i)=>({...s.dialogue,sceneIndex:i}));
- currentProject.visuals=scenes.map((s,i)=>({...s.visual,sceneIndex:i}));
+ ensureSceneIds();
+ currentProject.dialogues=scenes.map((s,i)=>({...s.dialogue,sceneIndex:i,sceneId:s.sceneId}));
+ currentProject.visuals=scenes.map((s,i)=>({...s.visual,sceneIndex:i,sceneId:s.sceneId}));
 
  currentProject.timeline=scenes.map(s=>({
+  sceneId:s.sceneId,
   duration:s.duration,
   subtitleStart:s.subtitleStart,
   subtitleEnd:s.subtitleEnd,
@@ -858,7 +897,7 @@ function saveScene(){
  writeProjectToStorage();
  renderTimeline();
  showScene(selectedIndex,0);
- $("sceneSaveStatus").textContent="Scene "+(selectedIndex+1)+" saved.";
+ $("sceneSaveStatus").textContent="Scene ID "+formatSceneId(scenes[selectedIndex].sceneId)+" saved at Position "+formatSceneId(selectedIndex+1)+".";
  recordHistory();
 }
 
@@ -872,6 +911,7 @@ function addScene(){
  if(!readEditorIntoScene())return;
 
  scenes.push({
+  sceneId:nextPermanentSceneId(),
   dialogue:{text:""},
   visual:{description:"New scene background",subtitle:""},
   duration:10,
@@ -894,7 +934,9 @@ function duplicateScene(){
  flushPendingChanges();
  if(!readEditorIntoScene())return;
 
- scenes.splice(selectedIndex+1,0,clone(scenes[selectedIndex]));
+ const duplicate=clone(scenes[selectedIndex]);
+ duplicate.sceneId=nextPermanentSceneId();
+ scenes.splice(selectedIndex+1,0,duplicate);
  selectedIndex++;
 
  writeProjectToStorage();
@@ -911,7 +953,7 @@ function deleteScene(){
   return;
  }
 
- if(!confirm("Delete Scene "+(selectedIndex+1)+"?"))return;
+ if(!confirm("Delete Scene ID "+formatSceneId(scenes[selectedIndex].sceneId)+" (Position "+formatSceneId(selectedIndex+1)+")?"))return;
 
  flushPendingChanges();
  scenes.splice(selectedIndex,1);
@@ -974,7 +1016,7 @@ function previewSelectedScene(){
  if(!scenes.length)return;
  saveScene();
  showScene(selectedIndex,0);
- $("previewStatus").textContent="Previewing Scene "+(selectedIndex+1);
+ $("previewStatus").textContent="Previewing Scene ID "+formatSceneId(scenes[selectedIndex].sceneId)+" at Position "+formatSceneId(selectedIndex+1)+".";
 }
 
 function applyVisualEffects(){
@@ -1108,6 +1150,7 @@ function restoreHistory(index){
 
   scenes=clone(state.scenes);
   selectedIndex=Math.max(0,Math.min(state.selectedIndex,scenes.length-1));
+  ensureSceneIds();
 
   $("videoFormat").value=state.format;
   $("transitionType").value=state.transition;
@@ -1225,6 +1268,27 @@ function stopSpeech(){
  restoreMusic();
 }
 
+/* VOICE STUDIO V2.0 INTEGRATION */
+function getSavedVoiceSettings(){
+ const saved=getData("uaaaProjects");
+ if(!Array.isArray(saved)||!currentProject)return currentProject?.voiceData||{};
+ const match=saved.find(p=>{
+  if(p.id&&currentProject.id)return p.id===currentProject.id;
+  return projectName(p)===projectName(currentProject);
+ });
+ if(match){
+  currentProject.voiceData=match.voiceData||currentProject.voiceData||{};
+  return currentProject.voiceData;
+ }
+ return currentProject.voiceData||{};
+}
+
+function getSavedDeviceVoice(settings){
+ if(!window.speechSynthesis||!settings?.voiceURI)return null;
+ const voices=speechSynthesis.getVoices();
+ return voices.find(v=>v.voiceURI===settings.voiceURI)||null;
+}
+
 function speak(text,onEnd){
  if(!text){
   if(onEnd)onEnd();
@@ -1233,23 +1297,42 @@ function speak(text,onEnd){
 
  if(!window.speechSynthesis){
   alert("Speech playback unavailable.");
+  if(onEnd)onEnd();
   return;
  }
 
+ /* Cancel any previous utterance without triggering its completion callback. */
+ speechSynthesis.cancel();
+ const settings=getSavedVoiceSettings();
+ const deviceVoice=getSavedDeviceVoice(settings);
  const u=new SpeechSynthesisUtterance(text);
- u.lang="hi-IN";
- u.rate=Number($("voiceSpeed").value)||1;
- u.volume=Number(scenes[selectedIndex]?.audio?.voiceVolume??100)/100;
- u.onstart=duckMusic;
- u.onend=()=>{
-  restoreMusic();
-  if(onEnd)onEnd();
- };
- u.onerror=()=>{
-  restoreMusic();
-  if(onEnd)onEnd();
- };
+ if(deviceVoice)u.voice=deviceVoice;
+ u.lang=settings.language||deviceVoice?.lang||"hi-IN";
 
+ const studioSpeed=Number(settings.speed);
+ const editorSpeed=Number($("voiceSpeed").value)||1;
+ const baseSpeed=Number.isFinite(studioSpeed)&&studioSpeed>0?studioSpeed:1;
+ u.rate=Math.max(.1,Math.min(2,baseSpeed*editorSpeed));
+
+ const pitch=Number(settings.pitch);
+ u.pitch=Math.max(0,Math.min(2,Number.isFinite(pitch)?pitch:1));
+
+ const rawStudioVolume=Number(settings.volume);
+ const studioVolume=Number.isFinite(rawStudioVolume)
+  ?(rawStudioVolume>1?rawStudioVolume/100:rawStudioVolume):1;
+ const sceneVolume=Number(scenes[selectedIndex]?.audio?.voiceVolume??100)/100;
+ u.volume=Math.max(0,Math.min(1,studioVolume*sceneVolume));
+
+ let completed=false;
+ const finish=()=>{
+  if(completed)return;
+  completed=true;
+  restoreMusic();
+  if(onEnd)onEnd();
+ };
+ u.onstart=duckMusic;
+ u.onend=finish;
+ u.onerror=finish;
  speechSynthesis.speak(u);
 }
 
@@ -1423,7 +1506,7 @@ async function runScene(i,token){
  if(!playing||token!==runToken)return;
 
  selectedIndex=i;
- $("previewStatus").textContent="Playing Scene "+(i+1)+" of "+scenes.length;
+ $("previewStatus").textContent="Playing Scene ID "+formatSceneId(s.sceneId)+" (Position "+formatSceneId(i+1)+") of "+scenes.length;
 
  if(musicAudio){
   musicAudio.volume=Number(s.audio?.musicVolume??$("musicVolume").value)/100;
