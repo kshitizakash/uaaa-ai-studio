@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UAAA AI Studio Export V5.4</title>
+<title>UAAA AI Studio Export V5.5</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101827;color:white;font-family:Arial}
@@ -33,7 +33,7 @@ progress{width:100%;height:20px;margin-top:12px}
 <body>
 
 <header>
-<h2>🎬 UAAA AI Studio – Export V5.4</h2>
+<h2>🎬 UAAA AI Studio – Export V5.5</h2>
 <button class="secondary" onclick="location.href='index.html'">Dashboard</button>
 </header>
 
@@ -97,6 +97,7 @@ Reduce Original Video Audio During Voice
 
 <p class="small">
 Uploaded Voice Audio and Original Video Audio are supported.
+Scene-specific music overrides global music for that scene.
 Browser Text-to-Speech recording is not supported in this version.
 Export format: WebM.
 </p>
@@ -172,9 +173,10 @@ function init(){
  });
 }
 
-function openDB(name,version){
+function openDB(name){
  return new Promise((resolve,reject)=>{
-  const req=indexedDB.open(name,version);
+  // Open the existing database at its current version to avoid VersionError.
+  const req=indexedDB.open(name);
   req.onsuccess=()=>resolve(req.result);
   req.onerror=()=>reject(req.error);
   req.onblocked=()=>reject(new Error("Database blocked"));
@@ -186,7 +188,7 @@ async function getBlob(dbName,store,key,version=1){
 
  let db;
  try{
-  db=await openDB(dbName,version);
+  db=await openDB(dbName);
   if(!db.objectStoreNames.contains(store)){
    db.close();
    return null;
@@ -300,7 +302,9 @@ async function loadProject(){
  " Scenes. Original video audio will be included where available.";
 
  $("musicStatus").textContent=
- loadedMusic?"Background music found.":"No global background music found.";
+ loadedMusic
+   ?"Global background music found. Scene-specific music overrides it on those scenes."
+   :"No global background music found.";
 
  setupCanvas();
  drawScene(0);
@@ -596,6 +600,7 @@ function loadVideo(blob){
   video.muted=true;
   video.playsInline=true;
   video.preload="auto";
+  video.loop=true;
   video.onloadeddata=()=>resolve({video,url});
   video.onerror=()=>resolve(null);
   video.load();
@@ -738,11 +743,15 @@ async function startExport(){
    sceneMusicBuffers[i]=b;
   }
 
-  // Start timeline only after preloading is complete.
-  const startAt=audioContext.currentTime+.5;
+  // Schedule all audio against one shared scene timeline.
+  // Scene-specific music overrides global music for that scene.
+  const syncDelay=.15;
+  const startAt=audioContext.currentTime+syncDelay;
   let offset=0;
+  const baseMusicVolume=Number($("musicVolume").value)/100;
+  const baseVideoVolume=Number($("videoVolume").value)/100;
+  const baseVoiceVolume=Number($("voiceVolume").value)/100;
 
-  // Continuous global music.
   if(globalMusicBuffer){
    const source=audioContext.createBufferSource();
    source.buffer=globalMusicBuffer;
@@ -752,26 +761,38 @@ async function startExport(){
    sources.push(source);
   }
 
+  musicGain.gain.setValueAtTime(0,startAt);
+
   for(let i=0;i<scenes.length;i++){
    const s=scenes[i];
    const duration=Math.max(1,Number(s.duration)||5);
    const sceneStart=startAt+offset;
    const sceneEnd=sceneStart+duration;
    const voiceBuffer=voiceBuffers[i];
-
-   // FIX: voiceEnd is defined at scene level.
-   // Both voice audio and video ducking can now use it safely.
-   const voiceEnd=voiceBuffer
+   const hasVoice=!!voiceBuffer;
+   const voiceEnd=hasVoice
     ?Math.min(sceneEnd,sceneStart+voiceBuffer.duration)
-    :sceneEnd;
+    :sceneStart;
 
-   // Scene music
-   if(s.musicMode==="scene"&&sceneMusicBuffers[i]){
+   const usesSceneMusic=s.musicMode==="scene"&&!!sceneMusicBuffers[i];
+   const musicTarget=usesSceneMusic?0:baseMusicVolume;
+
+   musicGain.gain.setValueAtTime(musicTarget,sceneStart);
+   if(musicTarget>0&&hasVoice&&$("musicDucking").checked){
+    musicGain.gain.setValueAtTime(musicTarget*.18,sceneStart);
+    musicGain.gain.setValueAtTime(musicTarget,voiceEnd);
+   }
+
+   if(usesSceneMusic){
     const source=audioContext.createBufferSource();
     const gain=audioContext.createGain();
     source.buffer=sceneMusicBuffers[i];
     source.loop=true;
-    gain.gain.value=Number($("musicVolume").value)/100;
+    gain.gain.setValueAtTime(baseMusicVolume,sceneStart);
+    if(hasVoice&&$("musicDucking").checked){
+     gain.gain.setValueAtTime(baseMusicVolume*.18,sceneStart);
+     gain.gain.setValueAtTime(baseMusicVolume,voiceEnd);
+    }
     source.connect(gain);
     gain.connect(master);
     source.start(sceneStart);
@@ -779,32 +800,22 @@ async function startExport(){
     sources.push(source);
    }
 
-   // Voice audio
    if(voiceBuffer){
     const source=audioContext.createBufferSource();
     const gain=audioContext.createGain();
     source.buffer=voiceBuffer;
-    gain.gain.value=Number($("voiceVolume").value)/100;
+    gain.gain.value=baseVoiceVolume;
     source.connect(gain);
     gain.connect(master);
     source.start(sceneStart);
     source.stop(sceneEnd);
     sources.push(source);
-
-    if($("musicDucking").checked){
-     musicGain.gain.setValueAtTime(.12,sceneStart);
-     musicGain.gain.setValueAtTime(
-      Number($("musicVolume").value)/100,voiceEnd
-     );
-    }
    }
 
-   // Original video audio through captureStream.
    if(assets[i]?.video){
     const video=assets[i].video;
     video.muted=false;
     video.volume=1;
-
     const capture=video.captureStream?
      video.captureStream():
      (video.mozCaptureStream?video.mozCaptureStream():null);
@@ -815,19 +826,14 @@ async function startExport(){
       const audioStream=new MediaStream(audioTracks);
       const source=audioContext.createMediaStreamSource(audioStream);
       const gain=audioContext.createGain();
-      gain.gain.value=Number($("videoVolume").value)/100;
-
+      gain.gain.setValueAtTime(baseVideoVolume,sceneStart);
+      if($("videoDucking").checked&&hasVoice){
+       gain.gain.setValueAtTime(baseVideoVolume*.18,sceneStart);
+       gain.gain.setValueAtTime(baseVideoVolume,voiceEnd);
+      }
       source.connect(gain);
       gain.connect(master);
-
       videoAudioNodes.push({source,gain,sceneIndex:i});
-
-      if($("videoDucking").checked&&voiceBuffer){
-       gain.gain.setValueAtTime(.12,sceneStart);
-       gain.gain.setValueAtTime(
-        Number($("videoVolume").value)/100,voiceEnd
-       );
-      }
      }else{
       $("videoStatus").textContent=
        "⚠ Some video files have no accessible audio track.";
@@ -837,7 +843,6 @@ async function startExport(){
       "⚠ This browser cannot capture original video audio.";
     }
    }
-
    offset+=duration;
   }
 
@@ -955,9 +960,13 @@ async function startExport(){
 
  }catch(error){
   console.error(error);
-  $("exportStatus").textContent=
-   "❌ Export error: "+(error.message||"Unknown error");
-  alert("Export failed: "+(error.message||"Please try again."));
+  if(cancelRequested){
+   $("exportStatus").textContent="Export cancelled.";
+  }else{
+   $("exportStatus").textContent=
+    "❌ Export error: "+(error.message||"Unknown error");
+   alert("Export failed: "+(error.message||"Please try again."));
+  }
  }finally{
   cancelAnimationFrame(raf);
 
