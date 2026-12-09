@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UAAA AI Studio Export V5.5</title>
+<title>UAAA AI Studio Export V5.6</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101827;color:white;font-family:Arial}
@@ -33,7 +33,7 @@ progress{width:100%;height:20px;margin-top:12px}
 <body>
 
 <header>
-<h2>🎬 UAAA AI Studio – Export V5.5</h2>
+<h2>🎬 UAAA AI Studio – Export V5.6</h2>
 <button class="secondary" onclick="location.href='index.html'">Dashboard</button>
 </header>
 
@@ -57,6 +57,13 @@ progress{width:100%;height:20px;margin-top:12px}
 <option value="9:16">Portrait 9:16</option>
 <option value="1:1">Square 1:1</option>
 </select>
+
+<label>Output File Format</label>
+<select id="outputFormat">
+<option value="webm">WebM – Fast Export</option>
+<option value="mp4">MP4 – Compatible Video (conversion required)</option>
+</select>
+<p class="small">MP4 is created by converting the exported WebM in your browser. The first MP4 export downloads a free conversion engine from the public CDN. Conversion may take extra time and memory.</p>
 
 <label>Resolution</label>
 <select id="resolution">
@@ -99,7 +106,7 @@ Reduce Original Video Audio During Voice
 Uploaded Voice Audio and Original Video Audio are supported.
 Scene-specific music overrides global music for that scene.
 Browser Text-to-Speech recording is not supported in this version.
-Export format: WebM.
+WebM exports directly. MP4 uses free in-browser conversion.
 </p>
 </div>
 
@@ -115,7 +122,7 @@ Export format: WebM.
 
 <div class="card">
 <h3>4. Export Video</h3>
-<button class="success" id="exportBtn" onclick="startExport()">⬇ Export & Download WebM</button>
+<button class="success" id="exportBtn" onclick="startExport()">⬇ Export & Download Video</button>
 <button class="danger" id="cancelBtn" onclick="cancelExport()" disabled>Cancel Export</button>
 <progress id="progress" value="0" max="100"></progress>
 <p id="exportStatus" class="status">Ready.</p>
@@ -152,6 +159,10 @@ let previewImage=null;
 
 let exporting=false;
 let cancelRequested=false;
+let converting=false;
+let ffmpegInstance=null;
+let ffmpegScriptPromise=null;
+let ffmpegUtilScriptPromise=null;
 
 const $=id=>document.getElementById(id);
 
@@ -630,6 +641,69 @@ function drawExportFrame(ctx,w,h,scene,asset){
  drawText(ctx,scene,w,h);
 }
 
+function loadScriptOnce(src,globalName){
+ if(window[globalName])return Promise.resolve();
+ const key=globalName==="FFmpegWASM"?"ffmpegScriptPromise":"ffmpegUtilScriptPromise";
+ if(window[key])return window[key];
+ window[key]=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src=src;
+  script.onload=()=>window[globalName]?resolve():reject(new Error(globalName+" library did not load."));
+  script.onerror=()=>reject(new Error("Could not load free MP4 conversion library. Check internet connection and try again."));
+  document.head.appendChild(script);
+ });
+ return window[key];
+}
+
+async function convertWebMToMP4(webmBlob){
+ converting=true;
+ $("exportStatus").textContent="Preparing free MP4 converter...";
+ await loadScriptOnce("https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js","FFmpegWASM");
+ await loadScriptOnce("https://unpkg.com/@ffmpeg/util@0.12.1/dist/umd/index.js","FFmpegUtil");
+ if(cancelRequested)throw new Error("Export cancelled.");
+ const {FFmpeg}=window.FFmpegWASM;
+ const {fetchFile,toBlobURL}=window.FFmpegUtil;
+ if(!ffmpegInstance)ffmpegInstance=new FFmpeg();
+ const ff=ffmpegInstance;
+ ff.on("progress",({progress})=>{
+  if(converting&&!cancelRequested){
+   const pct=Math.max(0,Math.min(100,Math.round((progress||0)*100)));
+   $("progress").value=pct;
+   $("exportStatus").textContent="Converting to MP4... "+pct+"%";
+  }
+ });
+ if(!ff.loaded){
+  const base="https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
+  $("exportStatus").textContent="Loading free MP4 engine (first time only)...";
+  await ff.load({
+   coreURL:await toBlobURL(base+"/ffmpeg-core.js","text/javascript"),
+   wasmURL:await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm")
+  });
+ }
+ if(cancelRequested)throw new Error("Export cancelled.");
+ $("exportStatus").textContent="Converting WebM to MP4. Please keep this page open...";
+ await ff.writeFile("uaaa-input.webm",await fetchFile(webmBlob));
+ if(cancelRequested)throw new Error("Export cancelled.");
+ await ff.exec([
+  "-i","uaaa-input.webm",
+  "-c:v","libx264",
+  "-preset","ultrafast",
+  "-crf","23",
+  "-pix_fmt","yuv420p",
+  "-c:a","aac",
+  "-b:a","128k",
+  "-movflags","+faststart",
+  "uaaa-output.mp4"
+ ]);
+ if(cancelRequested)throw new Error("Export cancelled.");
+ const data=await ff.readFile("uaaa-output.mp4");
+ const mp4Blob=new Blob([data],{type:"video/mp4"});
+ try{await ff.deleteFile("uaaa-input.webm")}catch(e){}
+ try{await ff.deleteFile("uaaa-output.mp4")}catch(e){}
+ if(!mp4Blob.size)throw new Error("MP4 conversion created an empty file.");
+ return mp4Blob;
+}
+
 async function startExport(){
  if(!project||!scenes.length){
   alert("Load a project first.");
@@ -938,14 +1012,26 @@ async function startExport(){
   if(cancelRequested){
    $("exportStatus").textContent="Export cancelled.";
   }else{
-   const blob=new Blob(chunks,{type:mime});
-   if(!blob.size)throw new Error("Empty export file.");
+   const webmBlob=new Blob(chunks,{type:mime});
+   if(!webmBlob.size)throw new Error("Empty export file.");
 
-   const url=URL.createObjectURL(blob);
+   const format=$("outputFormat").value;
+   let finalBlob=webmBlob;
+   let extension="webm";
+   if(format==="mp4"){
+    finalBlob=await convertWebMToMP4(webmBlob);
+    if(cancelRequested){
+     $("exportStatus").textContent="Export cancelled.";
+     return;
+    }
+    extension="mp4";
+   }
+
+   const url=URL.createObjectURL(finalBlob);
    const a=document.createElement("a");
    a.href=url;
    a.download=(project.name||project.title||"UAAA-Video")
-    .replace(/[^\w\-]+/g,"_")+".webm";
+    .replace(/[^\w\-]+/g,"_")+"."+extension;
 
    document.body.appendChild(a);
    a.click();
@@ -954,8 +1040,8 @@ async function startExport(){
    setTimeout(()=>URL.revokeObjectURL(url),60000);
    $("progress").value=100;
    $("exportStatus").textContent=
-    "✅ Export completed. File size: "+
-    (blob.size/1024/1024).toFixed(2)+" MB";
+    "✅ "+extension.toUpperCase()+" export completed. File size: "+
+    (finalBlob.size/1024/1024).toFixed(2)+" MB";
   }
 
  }catch(error){
@@ -991,6 +1077,7 @@ async function startExport(){
   }
 
   exporting=false;
+  converting=false;
   $("exportBtn").disabled=false;
   $("cancelBtn").disabled=true;
  }
@@ -999,6 +1086,10 @@ async function startExport(){
 function cancelExport(){
  if(!exporting)return;
  cancelRequested=true;
+ if(converting&&ffmpegInstance){
+  try{ffmpegInstance.terminate()}catch(e){}
+  ffmpegInstance=null;
+ }
  $("exportStatus").textContent="Cancelling export...";
 }
 
