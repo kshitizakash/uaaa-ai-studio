@@ -655,10 +655,32 @@ function loadScriptOnce(src,globalName){
  return window[key];
 }
 
+async function loadPatchedFFmpegWASM(){
+ if(window.FFmpegWASM)return;
+ const sourceURL="https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js";
+ const response=await fetch(sourceURL);
+ if(!response.ok)throw new Error("Could not download the free MP4 converter library.");
+ let source=await response.text();
+ const original="new Worker(new URL(e.p+e.u(814),e.b),{type:void 0})";
+ const patched="new Worker(r.worker814URL,{type:void 0})";
+ if(!source.includes(original))throw new Error("MP4 converter version mismatch. Please refresh and try again.");
+ source=source.replace(original,patched);
+ const blobURL=URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
+ try{
+  await new Promise((resolve,reject)=>{
+   const script=document.createElement("script");
+   script.src=blobURL;
+   script.onload=()=>window.FFmpegWASM?resolve():reject(new Error("FFmpeg library did not initialize."));
+   script.onerror=()=>reject(new Error("Could not initialize the free MP4 converter."));
+   document.head.appendChild(script);
+  });
+ }finally{URL.revokeObjectURL(blobURL);}
+}
+
 async function convertWebMToMP4(webmBlob){
  converting=true;
  $("exportStatus").textContent="Preparing free MP4 converter...";
- await loadScriptOnce("https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js","FFmpegWASM");
+ await loadPatchedFFmpegWASM();
  await loadScriptOnce("https://unpkg.com/@ffmpeg/util@0.12.1/dist/umd/index.js","FFmpegUtil");
  if(cancelRequested)throw new Error("Export cancelled.");
  const {FFmpeg}=window.FFmpegWASM;
@@ -674,15 +696,11 @@ async function convertWebMToMP4(webmBlob){
  });
  if(!ff.loaded){
   const base="https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
+  const workerBase="https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd";
   $("exportStatus").textContent="Loading free MP4 engine (first time only)...";
-  // Convert FFmpeg's own class worker to a Blob URL as well.
-  // Browsers block a Worker loaded directly from the unpkg CDN on GitHub Pages.
-  const classWorkerURL=await toBlobURL(
-   "https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js",
-   "text/javascript"
-  );
+  const worker814URL=await toBlobURL(workerBase+"/814.ffmpeg.js","text/javascript");
   await ff.load({
-   classWorkerURL,
+   worker814URL,
    coreURL:await toBlobURL(base+"/ffmpeg-core.js","text/javascript"),
    wasmURL:await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm")
   });
